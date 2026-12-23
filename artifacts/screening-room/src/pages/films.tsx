@@ -9,8 +9,7 @@ import {
   type Question,
   type Verdict,
 } from "@/lib/verdict";
-import { useLocation } from "wouter";
-import { Bell } from "lucide-react";
+import { PageHead } from "@/components/page-head";
 import { MediaCard } from "@/components/media-card";
 import { EpisodeBanner } from "@/components/episode-banner";
 import { RatingsBarChart, WatchedOverTimeChart } from "@/components/ratings-chart";
@@ -68,7 +67,6 @@ function GenreBars({ items }: { items: TrackedItem[] }) {
 }
 
 export default function Films() {
-  const [, nav] = useLocation();
   const { user } = useAuth();
   const { catalog, loading } = useCatalog();
   const {
@@ -182,8 +180,6 @@ export default function Films() {
     setShowTaste(false);
   };
 
-  const openDetail = (item: MediaItem) => nav(`/films/${item.media_type}/${item.tmdb_id}`);
-
   useEffect(() => {
     const watchingIds = Object.values(tracked)
       .filter(t => t.status === "watching" && t.media_type === "tv")
@@ -267,148 +263,98 @@ export default function Films() {
   });
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="films">
       <EpisodeBanner alerts={alerts} />
 
-      {/* Header */}
-      <div className="cat-header-wrap">
-        <div className="cat-header">
-          <button className="homebtn" onClick={() => nav("/")}>← Hub</button>
-          <div className="cat-title-bar">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="8.5" width="18" height="12" rx="2"/>
-              <path d="M3.4 8.5 6 4.2l3.2 2.1L11.4 4l3.2 2.1L17.8 4l2.8 4.5"/>
-            </svg>
-            Entertainment
-          </div>
-          <div className="headright">
-            <div className="tabs">
-              <button className={tab === "discover" ? "active" : ""} onClick={() => setTab("discover")}>Discover</button>
-              <button className={tab === "library" ? "active" : ""} onClick={() => setTab("library")}>My Library</button>
-              <button className={tab === "stats" ? "active" : ""} onClick={() => setTab("stats")}>Stats</button>
-            </div>
-            {alerts.length > 0 && (
-              <div style={{ position: "relative" }} role="status" aria-label={`${alerts.length} new episode alerts`}>
-                <Bell aria-hidden="true" style={{ width: 18, height: 18, color: "#ffd36b" }} />
-                <span style={{ position: "absolute", top: -4, right: -4, width: 14, height: 14, borderRadius: "50%", background: "#ec4899", color: "#fff", fontSize: 9, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  {alerts.length}
-                </span>
-              </div>
-            )}
-          </div>
+      <PageHead title="Films and TV">
+        <div className="tabs">
+          <button aria-pressed={tab === "discover"} onClick={() => setTab("discover")}>Discover</button>
+          <button aria-pressed={tab === "library"} onClick={() => setTab("library")}>Library</button>
+          <button aria-pressed={tab === "stats"} onClick={() => setTab("stats")}>Stats</button>
         </div>
-      </div>
-
-      {/* Taste onboarding overlay */}
-      {showTaste && tab === "discover" && !loading && (
-        <div
-          role="dialog"
-          aria-label="Pick your favourite genres"
-          style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(5,5,10,0.82)", backdropFilter: "blur(8px)", padding: 24 }}
-        >
-          <div style={{ maxWidth: 460, width: "100%", borderRadius: 20, padding: 24, background: "#111118", border: "1px solid rgba(255,255,255,0.1)" }}>
-            <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, marginBottom: 6, color: "#fff" }}>What do you love watching?</h2>
-            <p style={{ fontSize: 13, color: "rgba(255,255,255,0.55)", marginBottom: 16 }}>
-              Pick a few genres and we'll put more of them up front. You can always search and filter everything.
-            </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
-              {ALL_GENRES.map(g => {
-                const on = tastePick.has(g);
-                return (
-                  <button
-                    key={g}
-                    onClick={() => setTastePick(prev => { const n = new Set(prev); if (n.has(g)) n.delete(g); else n.add(g); return n; })}
-                    aria-pressed={on}
-                    style={{
-                      padding: "7px 14px", borderRadius: 999, fontSize: 13, fontWeight: 600,
-                      border: on ? "1px solid transparent" : "1px solid rgba(255,255,255,0.15)",
-                      background: on ? "linear-gradient(135deg,#8b5cf6,#ec4899)" : "rgba(255,255,255,0.05)",
-                      color: on ? "#fff" : "rgba(255,255,255,0.7)",
-                    }}
-                  >
-                    {g}
-                  </button>
-                );
-              })}
-            </div>
-            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-              <button onClick={skipTaste} style={{ padding: "9px 16px", fontSize: 13, color: "rgba(255,255,255,0.55)" }}>
-                Skip
-              </button>
-              <button
-                onClick={() => saveTaste([...tastePick])}
-                disabled={tastePick.size === 0}
-                style={{
-                  padding: "9px 18px", borderRadius: 12, fontSize: 13, fontWeight: 700, color: "#fff",
-                  background: "linear-gradient(135deg,#8b5cf6,#ec4899)", opacity: tastePick.size === 0 ? 0.45 : 1,
-                }}
-              >
-                Personalise my feed
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </PageHead>
 
       {/* DISCOVER */}
       {tab === "discover" && (
         <>
+          {showTaste && !loading && (
+            <section className="taste" aria-labelledby="taste-h">
+              <h2 id="taste-h" className="h2">What do you like watching?</h2>
+              <p className="quiet">Pick a few and they come up first. Search and filters still cover everything.</p>
+              <div className="chips">
+                {ALL_GENRES.map(g => (
+                  <button
+                    key={g}
+                    className="chip"
+                    onClick={() => setTastePick(prev => { const n = new Set(prev); if (n.has(g)) n.delete(g); else n.add(g); return n; })}
+                    aria-pressed={tastePick.has(g)}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+              <div className="taste-foot">
+                <button className="btn btn-primary" onClick={() => saveTaste([...tastePick])} disabled={tastePick.size === 0}>Save</button>
+                <button className="btn" onClick={skipTaste}>Skip</button>
+              </div>
+            </section>
+          )}
+
           <div className="controls">
             <input
               type="search"
-              placeholder="Search any movie or show (live from TMDB)…"
+              aria-label="Search films and TV"
+              placeholder="Search films and TV"
               value={q}
               onChange={e => setQ(e.target.value)}
             />
             <div className="seg">
               {(["all", "movie", "tv"] as const).map(t => (
-                <button key={t} className={typeFilter === t ? "active" : ""} onClick={() => setTypeFilter(t)}>
-                  {t === "all" ? "All" : t === "movie" ? "Movies" : "TV"}
+                <button key={t} aria-pressed={typeFilter === t} onClick={() => setTypeFilter(t)}>
+                  {t === "all" ? "All" : t === "movie" ? "Films" : "TV"}
                 </button>
               ))}
             </div>
-            <select value={genreFilter} onChange={e => setGenreFilter(e.target.value)}>
+            <select aria-label="Genre" value={genreFilter} onChange={e => setGenreFilter(e.target.value)}>
               <option value="all">All genres</option>
               {ALL_GENRES.map(g => <option key={g} value={g}>{g}</option>)}
             </select>
-            <span className="count">{displayItems.length > 0 ? `${displayItems.length} titles` : ""}</span>
+            {!q.trim() && displayItems.length > 0 && (
+              <ChooseForMe
+                noun="title"
+                verb="See this one"
+                pick={ex => chooseFilm({
+                  candidates: displayItems,
+                  watchlist: Object.values(tracked)
+                    .filter(t => t.status === "want")
+                    .map(t => ({ tmdb_id: t.tmdb_id, media_type: t.media_type, title: t.title, year: t.year, status: t.status })),
+                  tasteGenres,
+                  now: new Date(),
+                  exclude: ex,
+                })}
+              />
+            )}
+            <span className="count">{displayItems.length > 0 ? `${displayItems.length.toLocaleString("en-US")} titles` : ""}</span>
           </div>
 
-          {!q.trim() && displayItems.length > 0 && (
-            <ChooseForMe
-              noun="title"
-              verb="Watch this one"
-              pick={ex => chooseFilm({
-                candidates: displayItems,
-                watchlist: Object.values(tracked)
-                  .filter(t => t.status === "want")
-                  .map(t => ({ tmdb_id: t.tmdb_id, media_type: t.media_type, title: t.title, year: t.year, status: t.status })),
-                tasteGenres,
-                now: new Date(),
-                exclude: ex,
-              })}
-            />
-          )}
-
           {loading && !q && (
-            <div className="grid">
+            <div className="media-grid">
               {Array.from({ length: 20 }).map((_, i) => (
-                <div key={i} style={{ aspectRatio: "2/3", borderRadius: 16, background: "rgba(255,255,255,.06)", animation: "pulse 1.5s ease-in-out infinite" }} />
+                <div key={i} className="sk sk-poster" />
               ))}
             </div>
           )}
 
-          {searching && <div className="empty">Searching TMDB…</div>}
+          {searching && <div className="empty">Searching</div>}
 
           {!searching && displayItems.length > 0 && (
             <>
-              <div className="grid">
+              <div className="media-grid">
                 {displayItems.slice(0, visible).map(item => (
                   <MediaCard
                     key={`${item.media_type}:${item.tmdb_id}`}
                     item={item}
                     tracked={trackedFor(item)}
-                    onOpen={openDetail}
                     onStatus={handleStatus}
                     ask={askFor(item)}
                     onAnswer={handleAnswer}
@@ -422,7 +368,7 @@ export default function Films() {
           )}
 
           {!searching && q && displayItems.length === 0 && (
-            <div className="empty">No results for "{q}"</div>
+            <div className="empty">Nothing found for “{q}”</div>
           )}
         </>
       )}
@@ -430,32 +376,34 @@ export default function Films() {
       {/* LIBRARY */}
       {tab === "library" && (
         <>
-          <div className="lib-seg">
+          <div className="tabs lib-tabs">
             {(["watched", "watching", "want"] as const).map(s => {
               const count = Object.values(tracked).filter(t => t.status === s).length;
               const labels = { watched: "Watched", watching: "Watching", want: "Watchlist" };
               return (
                 <button
                   key={s}
-                  className={`${libStatus === s ? `on ${s}` : ""}`}
+                  aria-pressed={libStatus === s}
                   onClick={() => setLibStatus(s)}
                 >
-                  {labels[s]} {count > 0 && <span style={{ opacity: .7, fontSize: 11 }}>{count}</span>}
+                  {labels[s]} {count > 0 && <small>{count}</small>}
                 </button>
               );
             })}
           </div>
 
           {libraryItems.length === 0 ? (
-            <div className="empty">Nothing here yet.</div>
+            <div className="empty">
+              <p>{{ watched: "Mark something watched and it shows up here.", watching: "Start a series and it shows up here.", want: "Save a film for later and it shows up here." }[libStatus]}</p>
+              <button className="btn" onClick={() => setTab("discover")}>Browse films</button>
+            </div>
           ) : (
-            <div className="grid">
+            <div className="media-grid">
               {libraryItems.map(t => (
                 <MediaCard
                   key={`${t.media_type}:${t.tmdb_id}`}
                   item={toMedia(t)}
                   tracked={trackedForLib(t)}
-                  onOpen={openDetail}
                   onStatus={handleStatus}
                   ask={askFor(toMedia(t))}
                   onAnswer={handleAnswer}
@@ -473,15 +421,15 @@ export default function Films() {
         <>
           <div className="stats-grid">
             {[
-              { label: "Total tracked", value: stats.total, color: "#8b5cf6" },
-              { label: "Watched", value: stats.watched, color: "#2f9e44" },
-              { label: "Watching", value: stats.watching, color: "#f08c00" },
-              { label: "Watchlist", value: stats.want, color: "#1098ad" },
-              { label: "Avg rating", value: stats.avgRating, color: "#ffd36b" },
+              { label: "Total tracked", value: stats.total },
+              { label: "Watched", value: stats.watched },
+              { label: "Watching", value: stats.watching },
+              { label: "Watchlist", value: stats.want },
+              { label: "Avg rating", value: stats.avgRating },
             ].map(s => (
               <div key={s.label} className="stat-card">
                 <div className="sl">{s.label}</div>
-                <div className="sv" style={{ color: s.color }}>{s.value}</div>
+                <div className="sv">{s.value}</div>
               </div>
             ))}
           </div>
@@ -503,7 +451,7 @@ export default function Films() {
               )}
             </>
           ) : (
-            <div className="empty">Watch and rate some movies to see your stats.</div>
+            <div className="empty">Mark a few films watched to see your stats.</div>
           )}
         </>
       )}

@@ -52,12 +52,12 @@ export function WatchButton({
   return (
     <>
       <button
-        className={`wt-btn${on ? " on" : ""}`}
+        className="btn"
         onClick={toggle}
         aria-pressed={on}
         title={on ? "Stop watching" : label}
       >
-        {on ? <BellRing size={13} /> : <Bell size={13} />}
+        {on ? <BellRing size={16} strokeWidth={1.5} aria-hidden /> : <Bell size={16} strokeWidth={1.5} aria-hidden />}
         {on ? "Watching" : label}
       </button>
 
@@ -74,10 +74,10 @@ export function WatchButton({
             value={date}
             onChange={(e) => setDate(e.target.value)}
           />
-          <button className="wt-btn on" onClick={toggle}>
+          <button className="btn btn-primary" onClick={toggle}>
             {date ? "Watch this night" : "Just watch it"}
           </button>
-          <button className="wt-mini" onClick={() => setOpen(false)}>Cancel</button>
+          <button className="btn" onClick={() => setOpen(false)}>Cancel</button>
         </div>
       )}
     </>

@@ -17,24 +17,10 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-background px-6">
-          <div className="text-center max-w-sm">
-            <div
-              className="w-12 h-12 mx-auto mb-4 rounded-2xl"
-              style={{ background: "linear-gradient(135deg,#8b5cf6,#ec4899)" }}
-            />
-            <h1 className="text-lg font-bold text-foreground mb-2">Something went wrong</h1>
-            <p className="text-sm text-muted-foreground mb-5">
-              An unexpected error interrupted the app. Reloading usually fixes it.
-            </p>
-            <button
-              onClick={() => window.location.reload()}
-              className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white"
-              style={{ background: "linear-gradient(135deg,#8b5cf6,#ec4899)" }}
-            >
-              Reload
-            </button>
-          </div>
+        <div className="empty" style={{ minHeight: "100dvh", display: "grid", placeContent: "center" }}>
+          <h1 className="h2">Something went wrong</h1>
+          <p>Reloading usually fixes it. Your lists are safe.</p>
+          <button onClick={() => window.location.reload()} className="btn btn-primary" style={{ justifySelf: "center" }}>Reload</button>
         </div>
       );
     }

@@ -135,34 +135,6 @@ export interface PlaceItem {
   city?: string;
 }
 
-export const GENRE_COLORS: Record<string, [string, string]> = {
-  Action: ["#ff6b6b", "#c92a2a"],
-  "Action & Adventure": ["#ff6b6b", "#c92a2a"],
-  Adventure: ["#ff922b", "#e8590c"],
-  Comedy: ["#ffd43b", "#f59f00"],
-  Drama: ["#748ffc", "#3b5bdb"],
-  "Sci-Fi": ["#3bc9db", "#0c8599"],
-  "Sci-Fi & Fantasy": ["#3bc9db", "#0c8599"],
-  Fantasy: ["#b197fc", "#6741d9"],
-  Horror: ["#5c636e", "#212529"],
-  Thriller: ["#f06595", "#a61e4d"],
-  Crime: ["#9775fa", "#5f3dc4"],
-  Romance: ["#faa2c1", "#e64980"],
-  Animation: ["#69db7c", "#2f9e44"],
-  Family: ["#63e6be", "#099268"],
-  Mystery: ["#5c7cfa", "#364fc7"],
-  History: ["#e8a87c", "#b08968"],
-  War: ["#868e96", "#495057"],
-  "War & Politics": ["#868e96", "#495057"],
-  Music: ["#da77f2", "#9c36b5"],
-  Documentary: ["#4dabf7", "#1971c2"],
-  Western: ["#d9a066", "#a86a36"],
-};
-
-export function colorFor(genre: string): [string, string] {
-  return GENRE_COLORS[genre] || ["#8b5cf6", "#ec4899"];
-}
-
 export const IMG_BASE = "https://image.tmdb.org/t/p/w342";
 export const IMG_POSTER = "https://image.tmdb.org/t/p/w185";     // small grid poster (small phones)
 export const IMG_POSTER_LG = "https://image.tmdb.org/t/p/w500";  // crisp poster for retina / desktop

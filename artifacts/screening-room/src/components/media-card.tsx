@@ -1,8 +1,9 @@
-import { Bookmark, Play, Check } from "lucide-react";
+import { Link } from "wouter";
+import { Bookmark, Play, Check, Star } from "lucide-react";
 import { VerdictCard } from "@/components/verdict-card";
 import type { Advocacy, Question, Verdict } from "@/lib/verdict";
 import type { MediaItem, TrackedItem } from "@/types";
-import { IMG_BASE, IMG_POSTER, IMG_POSTER_LG, colorFor } from "@/types";
+import { IMG_BASE, IMG_POSTER, IMG_POSTER_LG } from "@/types";
 
 type Status = "want" | "watching" | "watched";
 
@@ -16,7 +17,6 @@ const STATUS_META: Record<Status, { label: string; Icon: typeof Bookmark }> = {
 interface Props {
   item: MediaItem;
   tracked?: TrackedItem;
-  onOpen?: (item: MediaItem) => void;
   onStatus?: (item: MediaItem, status: "want" | "watching" | "watched") => void;
   compact?: boolean;
   /** Set by the page when this card should be asking its question. */
@@ -27,55 +27,40 @@ interface Props {
 }
 
 export function MediaCard({
-  item, tracked, onOpen, onStatus,
+  item, tracked, onStatus,
   ask, onAnswer, onExplicit, onDismissAsk,
 }: Props) {
-  const genre = item.genres?.[0] || "";
-  const [g1, g2] = colorFor(genre);
-  const genres = item.genres?.slice(0, 3).join(" · ") || "";
-  const meta = [
-    item.year,
-    item.media_type === "tv" ? "TV" : null,
-  ].filter(Boolean).join(" · ");
+  const genres = item.genres?.slice(0, 2).join(", ") || "";
+  const meta = [item.media_type === "tv" ? "Series" : "Film", item.year].filter(Boolean).join(", ");
+  const rated = tracked?.status === "watched" && tracked.rating != null;
 
   return (
-    <div className="card" onClick={() => onOpen?.(item)}>
-      <div className="poster">
-        {item.poster_path ? (
-          <img
-            src={`${IMG_BASE}${item.poster_path}`}
-            srcSet={`${IMG_POSTER}${item.poster_path} 185w, ${IMG_BASE}${item.poster_path} 342w, ${IMG_POSTER_LG}${item.poster_path} 500w`}
-            sizes="(max-width: 600px) 48vw, (max-width: 860px) 31vw, (max-width: 1100px) 23vw, 240px"
-            alt={item.title}
-            loading="lazy"
-            decoding="async"
-          />
-        ) : (
-          <div
-            className="fallback"
-            style={{ background: `linear-gradient(150deg,${g1},${g2})` }}
-          />
-        )}
-
-        {/* Type badge */}
-        <div className="ptype">{item.media_type === "tv" ? "TV" : "Film"}</div>
-
-        {/* Vote badge */}
-        {item.vote_average && item.vote_average > 0 && (
-          <div className="badge-vote">★ {item.vote_average.toFixed(1)}</div>
-        )}
-
-        {/* Rating badge (if watched + rated) */}
-        {tracked?.status === "watched" && tracked.rating != null && (
-          <div className="badge-rating">★ {Number(tracked.rating).toFixed(1)}</div>
-        )}
-
-        {/* Title + meta overlay */}
-        <div className="pscrim">
-          <div className="ptitle">{item.title}</div>
-          {meta && <div className="pmeta">{meta}</div>}
+    <div className="card">
+      <Link className="card-link" href={`/films/${item.media_type}/${item.tmdb_id}`}>
+        <div className="poster">
+          {item.poster_path ? (
+            <img
+              src={`${IMG_BASE}${item.poster_path}`}
+              srcSet={`${IMG_POSTER}${item.poster_path} 185w, ${IMG_BASE}${item.poster_path} 342w, ${IMG_POSTER_LG}${item.poster_path} 500w`}
+              sizes="(max-width: 600px) 48vw, (max-width: 860px) 31vw, (max-width: 1100px) 23vw, 240px"
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <div className="fallback" aria-hidden>{item.title}</div>
+          )}
         </div>
-      </div>
+        <div className="ptitle">{item.title}</div>
+        <div className="pmeta">
+          <span>{meta}</span>
+          {rated ? (
+            <span className="mine" aria-label={`You rated it ${Number(tracked!.rating).toFixed(1)}`}><Star size={12} fill="currentColor" aria-hidden /> {Number(tracked!.rating).toFixed(1)}</span>
+          ) : item.vote_average ? (
+            <span aria-label={`Rated ${item.vote_average.toFixed(1)} on TMDB`}>{item.vote_average.toFixed(1)}</span>
+          ) : null}
+        </div>
+      </Link>
 
       <div className="cbody">
         {/* The question takes the body while it's being asked; the status row
@@ -91,7 +76,7 @@ export function MediaCard({
           genres && <div className="cgenres">{genres}</div>
         )}
         {onStatus && (
-          <div className="statusrow" onClick={e => e.stopPropagation()}>
+          <div className="statusrow">
             {(["want", "watching", "watched"] as const).map(s => {
               const { label, Icon } = STATUS_META[s];
               const on = tracked?.status === s;
@@ -104,7 +89,7 @@ export function MediaCard({
                   aria-label={`${label}: ${item.title}`}
                   aria-pressed={on}
                 >
-                  <Icon size={15} strokeWidth={2} aria-hidden />
+                  <Icon size={16} strokeWidth={1.5} aria-hidden />
                 </button>
               );
             })}

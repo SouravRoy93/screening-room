@@ -49,13 +49,15 @@ export function useDining() {
 
 export function usePlaces() {
   const [places, setPlaces] = useState<PlaceItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch(`${BASE}places.json?v=${DAYV}`)
       .then(r => r.json())
       .then(d => setPlaces(Array.isArray(d) ? d : []))
-      .catch(() => setPlaces([]));
+      .catch(() => setPlaces([]))
+      .finally(() => setLoading(false));
   }, []);
 
-  return { places };
+  return { places, loading };
 }

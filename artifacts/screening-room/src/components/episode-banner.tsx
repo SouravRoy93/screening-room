@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Bell, X } from "lucide-react";
+import { X } from "lucide-react";
 import { IMG_BASE } from "@/types";
 
 interface EpisodeAlert {
@@ -29,46 +29,17 @@ export function EpisodeBanner({ alerts }: Props) {
   const a = alerts[idx];
 
   return (
-    <div
-      className="fixed bottom-4 right-4 z-50 flex items-center gap-3 rounded-xl border border-border p-3 shadow-lg max-w-sm"
-      style={{ background: "rgba(20,20,29,0.95)", backdropFilter: "blur(12px)" }}
-    >
-      {a.poster_path && (
-        <img
-          src={`${IMG_BASE}${a.poster_path}`}
-          alt={a.title}
-          className="w-10 h-14 object-cover rounded"
-        />
-      )}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-1 mb-1">
-          <Bell className="w-3 h-3" style={{ color: "#ffd36b" }} />
-          <span className="text-xs font-semibold" style={{ color: "#ffd36b" }}>New episode</span>
-        </div>
-        <p className="text-sm font-semibold text-foreground truncate">{a.title}</p>
-        <p className="text-xs text-muted-foreground">
-          S{String(a.season_number).padStart(2, "0")}E{String(a.episode_number).padStart(2, "0")} · {a.episode_name}
-        </p>
-        <p className="text-xs text-muted-foreground">{a.air_date}</p>
-      </div>
-
-      <div className="flex flex-col items-end gap-1 shrink-0">
-        <button onClick={() => setVisible(false)} className="text-muted-foreground hover:text-foreground">
-          <X className="w-4 h-4" />
-        </button>
+    <div className="ep" role="status">
+      {a.poster_path && <img src={`${IMG_BASE}${a.poster_path}`} alt="" />}
+      <div className="ep-body">
+        <p className="ep-title">{a.title}</p>
+        <p>New episode: season {a.season_number}, episode {a.episode_number}</p>
+        <p>{[a.episode_name, a.air_date].filter(Boolean).join(", ")}</p>
         {alerts.length > 1 && (
-          <div className="flex gap-1 mt-1">
-            {alerts.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setIdx(i)}
-                className="w-1.5 h-1.5 rounded-full"
-                style={{ background: i === idx ? "#8b5cf6" : "#374151" }}
-              />
-            ))}
-          </div>
+          <button className="lnk" onClick={() => setIdx((idx + 1) % alerts.length)}>Next ({idx + 1} of {alerts.length})</button>
         )}
       </div>
+      <button className="icon-btn" aria-label="Dismiss" onClick={() => setVisible(false)}><X size={18} strokeWidth={1.5} aria-hidden /></button>
     </div>
   );
 }

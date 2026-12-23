@@ -1,5 +1,4 @@
-import { useLocation } from "wouter";
-import { UtensilsCrossed, Star } from "lucide-react";
+import { Link } from "wouter";
 import { useNearbyDining } from "@/hooks/use-nearby-dining";
 import type { PlaceItem } from "@/types";
 
@@ -18,23 +17,19 @@ export function NearbyDining({
   userId: string | undefined;
   enabled: boolean;
 }) {
-  const [, nav] = useLocation();
   const result = useNearbyDining(place, userId, enabled);
 
   if (!enabled || result.source === "none") return null;
 
   const headerNote =
     result.source === "curated"
-      ? "Paired to this spot and your taste"
-      : "Live picks near this spot";
+      ? "Close by, and in line with your taste"
+      : "From Google, close by";
 
   return (
     <section className="nd-section" aria-label="Where to eat nearby">
-      <div className="nd-head">
-        <UtensilsCrossed size={16} />
-        <h3 className="nd-title">Where to eat nearby</h3>
-        <span className="nd-note">{headerNote}</span>
-      </div>
+      <h2 className="mdp-section-label">Eat nearby</h2>
+      <p className="quiet nd-note">{headerNote}</p>
 
       {result.loading && (
         <div className="nd-grid">
@@ -48,28 +43,19 @@ export function NearbyDining({
       {result.source === "curated" && !result.loading && result.recs.length > 0 && (
         <div className="nd-grid">
           {result.recs.map((r) => (
-            <button
-              key={r.item.id}
-              className="nd-card"
-              onClick={() => nav(`/dining/${r.item.id}`)}
-              aria-label={`${r.item.name} — ${r.reason}`}
-            >
-              <div className="nd-card-top">
-                <span className="nd-name">{r.item.name}</span>
-                {r.isFavorite && <span className="nd-fav">♥</span>}
-              </div>
-              <div className="nd-meta">
-                {r.item.cuisine} · {priceStr(r.item.price)}
-                {r.item.recognition ? ` · ${r.item.recognition.replace(/·.*/, "").trim()}` : ""}
-              </div>
-              <div className="nd-reason">{r.reason}</div>
-            </button>
+            <Link key={r.item.id} className="nd-card" href={`/dining/${r.item.id}`}>
+              <span className="nd-name">{r.item.name}</span>
+              <span className="nd-meta">
+                {[r.item.cuisine, priceStr(r.item.price), r.item.recognition?.replace(/·.*/, "").trim(), r.isFavorite && "on your list"].filter(Boolean).join(", ")}
+              </span>
+              <span className="nd-reason">{r.reason.replaceAll(" · ", ", ")}</span>
+            </Link>
           ))}
         </div>
       )}
 
       {result.source === "curated" && !result.loading && result.recs.length === 0 && (
-        <p className="nd-empty">No curated tables within a short walk — try the map for options further out.</p>
+        <p className="nd-empty">No tables we know within a short walk.</p>
       )}
 
       {/* Live fallback (LA / Chicago / elsewhere) */}
@@ -83,26 +69,16 @@ export function NearbyDining({
               target="_blank"
               rel="noopener noreferrer"
             >
-              <div className="nd-card-top">
-                <span className="nd-name">{r.name}</span>
-              </div>
-              <div className="nd-meta">
-                {r.cuisine || "Restaurant"}
-                {r.rating ? (
-                  <>
-                    {" · "}
-                    <Star size={11} style={{ display: "inline", verticalAlign: "-1px" }} fill="#ffd36b" color="#ffd36b" /> {r.rating}
-                  </>
-                ) : ""}
-              </div>
-              <div className="nd-reason">{r.reason}</div>
+              <span className="nd-name">{r.name}</span>
+              <span className="nd-meta">{[r.cuisine || "Restaurant", r.rating].filter(Boolean).join(", ")}</span>
+              <span className="nd-reason">{r.reason.replaceAll(" · ", ", ")}</span>
             </a>
           ))}
         </div>
       )}
 
       {result.source === "live" && !result.loading && result.live.length === 0 && (
-        <p className="nd-empty">No dining options found right nearby.</p>
+        <p className="nd-empty">Nothing found close by.</p>
       )}
     </section>
   );
