@@ -57,6 +57,8 @@ export default defineConfig({
       prettier: true,
       override: {
         zod: {
+          // Repo is on zod 3; without this orval emits zod 4-only calls (e.g. zod.int()).
+          version: 3,
           coerce: {
             query: ['boolean', 'number', 'string'],
             param: ['boolean', 'number', 'string'],
