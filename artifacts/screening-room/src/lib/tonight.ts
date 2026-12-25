@@ -32,6 +32,7 @@ export interface WatchlistFilm {
   year?: number | null;
   genres?: string[] | null;
   status?: string;
+  poster_path?: string | null;
 }
 
 export interface TonightInput {
@@ -59,6 +60,7 @@ export interface TonightPick {
   /** Truthful one-line "why this, why now". */
   reason: string;
   href: string;
+  img?: string | null;
 }
 
 export interface TonightPlan {
@@ -256,6 +258,7 @@ export function pickFilm(input: TonightInput): TonightPick | null {
         ? "You're mid-story — pick it back up tonight."
         : "It's been waiting on your list — tonight could be the night.",
       href: `/films/${f.media_type}/${f.tmdb_id}`,
+      img: f.poster_path,
     };
   }
 
@@ -282,6 +285,7 @@ export function pickFilm(input: TonightInput): TonightPick | null {
       ? `Big right now — and it's ${matched}, your lane.`
       : "What everyone's watching right now.",
     href: `/films/${best.media_type}/${best.tmdb_id}`,
+    img: best.poster_path,
   };
 }
 
@@ -299,6 +303,7 @@ export function composeTonight(input: TonightInput): TonightPlan {
       sub: [place.city || "New York", place.area].filter(Boolean).join(" · "),
       reason,
       href: `/places/${place.id}`,
+      img: place.img,
     });
   }
   const table = pickDining(input, place);

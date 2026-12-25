@@ -1,5 +1,5 @@
 /* ── Accessibility: visible keyboard focus (P1-12) ── */
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [role="button"]:focus-visible {
-  outline: 2px solid var(--lamp);
+  outline: 3px solid var(--lamp);
   outline-offset: 2px;
 }

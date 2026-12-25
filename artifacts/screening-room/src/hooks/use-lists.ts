@@ -1,7 +1,7 @@
 // What the member has already put aside and already done, across all three
 // catalogs, plus the one write that links the plan to the record: ticking
 // something off also marks it watched or been.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDining, usePlaces } from "@/hooks/use-catalog";
 import { useTracked } from "@/hooks/use-tracked";
 import { hydrateDining, hydratePlaces, migrateDiningLocal, migratePlacesLocal, pushSave } from "@/lib/cloud-saves";
@@ -20,6 +20,8 @@ export function useLists(userId: string | undefined) {
   const { places } = usePlaces();
   const { tracked, setStatus } = useTracked("films", userId);
   const [version, setVersion] = useState(0);
+  const latest = useRef(setStatus);
+  latest.current = setStatus;
 
   // Same order the Dining and Places pages use: push local saves up, then
   // bring the account's saves down.
@@ -46,8 +48,8 @@ export function useLists(userId: string | undefined) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tracked, dining, places, version]);
 
-  /** Returns what it recorded, for the confirmation, or null if nothing changed. */
-  const record = useCallback(async (item: DayItem): Promise<string | null> => {
+  /** Says what it recorded and how to take it back, or null if nothing changed. */
+  const record = useCallback(async (item: DayItem): Promise<{ what: string; undo: () => void } | null> => {
     const [, section, a, b] = (item.href || "").split("/");
     const id = Number(section === "films" ? b : a);
     if (!Number.isFinite(id) || !id) return null;
@@ -58,7 +60,15 @@ export function useLists(userId: string | undefined) {
       stampDiningFlag(id, "visited", true);
       void pushSave("dining", id, item.title, { saved: flag("saved", id), booked: flag("booked", id), visited: true });
       setVersion((v) => v + 1);
-      return "Added to the tables you've been to";
+      return {
+        what: "Added to the tables you've been to",
+        undo: () => {
+          localStorage.removeItem(`sr_dining_visited_${id}`);
+          stampDiningFlag(id, "visited", false);
+          void pushSave("dining", id, item.title, { saved: flag("saved", id), booked: flag("booked", id), visited: false });
+          setVersion((v) => v + 1);
+        },
+      };
     }
     if (section === "places") {
       const visited = map("pl_visited");
@@ -66,7 +76,15 @@ export function useLists(userId: string | undefined) {
       localStorage.setItem("pl_visited", JSON.stringify({ ...visited, [id]: true }));
       void pushSave("places", id, item.title, { saved: !!map("pl_saved")[id], visited: true });
       setVersion((v) => v + 1);
-      return "Added to the places you've been to";
+      return {
+        what: "Added to the places you've been to",
+        undo: () => {
+          const { [id]: _gone, ...rest } = map("pl_visited");
+          localStorage.setItem("pl_visited", JSON.stringify(rest));
+          void pushSave("places", id, item.title, { saved: !!map("pl_saved")[id], visited: false });
+          setVersion((v) => v + 1);
+        },
+      };
     }
     if (section === "films" && (a === "movie" || a === "tv")) {
       const known = tracked[`${a}:${id}`];
@@ -78,7 +96,11 @@ export function useLists(userId: string | undefined) {
         : await fetch(`${API_BASE}/tmdb/${a}/${id}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       if (!media) return null;
       await setStatus({ ...media, tmdb_id: id, media_type: a }, next);
-      return next === "watched" ? "Added to the films you've watched" : "Added to what you're watching";
+      return {
+        what: next === "watched" ? "Added to the films you've watched" : "Added to what you're watching",
+        // Setting the same status again clears it, which is right when it wasn't on a list before.
+        undo: () => void latest.current({ ...media, tmdb_id: id, media_type: a }, known?.status ?? next),
+      };
     }
     return null;
   }, [tracked, setStatus]);

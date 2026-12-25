@@ -3,13 +3,13 @@
 // into today. Tables and places are searched here; films also ask TMDB.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { Bell, CalendarDays, CalendarPlus, Moon, Users } from "lucide-react";
+import { Bell, CalendarDays, CalendarPlus, Moon, Pencil, Users } from "lucide-react";
 import { Command as Cmdk } from "cmdk";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { KindIcon } from "@/components/kind";
 import { useAddToDay } from "@/hooks/use-add-to-day";
 import type { NewDayItem } from "@/lib/day";
-import { IMG_POSTER, type DiningItem, type MediaItem, type PlaceItem } from "@/types";
+import { IMG_BASE, IMG_POSTER, type DiningItem, type MediaItem, type PlaceItem } from "@/types";
 
 const API_BASE = import.meta.env.VITE_API_URL || "";
 const BASE = import.meta.env.BASE_URL;
@@ -19,19 +19,22 @@ export const openPalette = () => window.dispatchEvent(new Event(OPEN));
 
 type Hit = NewDayItem & { href: string; poster?: string | null };
 
-export const filmPlan = (f: Pick<MediaItem, "media_type" | "tmdb_id" | "title" | "year">, dur?: number | null): Hit => ({
+export const filmPlan = (f: Pick<MediaItem, "media_type" | "tmdb_id" | "title" | "year"> & { poster_path?: string | null }, dur?: number | null): Hit => ({
   kind: "film", title: f.title, sub: [f.media_type === "tv" ? "Series" : "Film", f.year].filter(Boolean).join(", "),
   href: `/films/${f.media_type}/${f.tmdb_id}`, dur: dur || (f.media_type === "tv" ? 60 : 120),
+  ...(f.poster_path ? { img: `${IMG_BASE}${f.poster_path}` } : {}),
 });
 export const tablePlan = (d: DiningItem): Hit => ({
   kind: "table", title: d.name, sub: [d.cuisine, d.neighborhood || d.city].filter(Boolean).join(", "), href: `/dining/${d.id}`, dur: 120,
 });
 export const placePlan = (p: PlaceItem): Hit => ({
   kind: "place", title: p.name, sub: [p.area, p.city].filter(Boolean).join(", "), href: `/places/${p.id}`, dur: p.dur || 90,
+  ...(p.img ? { img: p.img } : {}),
 });
 
 const PAGES = [
   { label: "Today", href: "/", Icon: CalendarDays },
+  { label: "Write your own plan", href: "/?own=1", Icon: Pencil },
   { label: "Plan an evening", href: "/evening", Icon: Moon },
   { label: "Table Watch", href: "/watch", Icon: Bell },
   { label: "Social", href: "/social", Icon: Users },

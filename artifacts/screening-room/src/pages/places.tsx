@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect, useRef, useCallback, Fragment } from "react";
 import { Link } from "wouter";
-import { Bookmark, CalendarPlus, Check, MapPin } from "lucide-react";
+import { Bookmark, CalendarPlus, Check } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHead } from "@/components/page-head";
+import { KindIcon } from "@/components/kind";
 import { useAddToDay } from "@/hooks/use-add-to-day";
 import { nowMinutes, shiftKey, todayKey } from "@/lib/day";
 import { usePlaces } from "@/hooks/use-catalog";
@@ -169,7 +170,7 @@ function PlaceCard({ p, saved, visited, onSave, onVisit }: {
         <div className="dc-photo">
           {photo && !imgFailed
             ? <img className="dc-photo-img loaded" src={photo} alt="" loading="lazy" onError={() => setImgFailed(true)} />
-            : <div className="dc-photo-placeholder"><MapPin size={24} strokeWidth={1.5} aria-hidden /></div>}
+            : <div className="dc-photo-placeholder"><KindIcon kind="place" size={56} /></div>}
         </div>
         <h3 className="dc-name">{p.name}</h3>
         <p className="dc-meta"><span>{p.area || p.city}</span>{sc !== null && <span title="Our score out of 10">{sc.toFixed(1)}</span>}</p>
@@ -214,7 +215,7 @@ function LivePlaceCard({ p, saved, visited, onSave, onVisit }: {
         <div className="dc-photo">
           {p.photo_url
             ? <img className="dc-photo-img loaded" src={p.photo_url} alt="" loading="lazy" />
-            : <div className="dc-photo-placeholder"><MapPin size={24} strokeWidth={1.5} aria-hidden /></div>}
+            : <div className="dc-photo-placeholder"><KindIcon kind="place" size={56} /></div>}
         </div>
         <h3 className="dc-name">{p.name}</h3>
         <p>{p.short_address}</p>
