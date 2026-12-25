@@ -42,7 +42,8 @@ app.use(
 );
 
 // Rate limits: general traffic + a stricter bucket for Google-billed routes.
-app.use("/api/places", rateLimit({ windowMs: 60_000, max: 30 }));
+// Dining alone asks for up to 30 photos per page of cards.
+app.use("/api/places", rateLimit({ windowMs: 60_000, max: 90 }));
 app.use("/api", rateLimit({ windowMs: 60_000, max: 120 }));
 
 app.use(express.json({ limit: "50kb" }));

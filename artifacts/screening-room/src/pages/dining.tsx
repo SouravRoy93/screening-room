@@ -33,9 +33,9 @@ async function fetchThumbnail(id: number, name: string, neighborhood: string, bo
   if (photoCache.has(key)) return photoCache.get(key) ?? null;
   if (photoPending.has(key)) return photoPending.get(key)!;
   const p = fetch(`${API_BASE}/places/thumbnail/${id}?name=${encodeURIComponent(name)}&neighborhood=${encodeURIComponent(neighborhood)}&borough=${encodeURIComponent(borough)}`)
-    .then(r => r.ok ? r.json() : { photo_url: null })
+    .then(r => r.ok ? r.json() : Promise.reject(new Error(String(r.status))))
     .then((d: { photo_url: string | null }) => { photoCache.set(key, d.photo_url); photoPending.delete(key); return d.photo_url; })
-    .catch(() => { photoCache.set(key, null); photoPending.delete(key); return null; });
+    .catch(() => { photoPending.delete(key); return null; }); // not cached, so the next visit tries again
   photoPending.set(key, p);
   return p;
 }

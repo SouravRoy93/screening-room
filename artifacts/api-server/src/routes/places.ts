@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { BoundedMap } from "../lib/bounded-map";
+import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
 const PLACES_KEY = process.env.GOOGLE_API_KEY || process.env.GOOGLE_PLACES_API_KEY || "";
@@ -17,6 +18,17 @@ function cleanQueryText(s: string): string {
   return s.replace(/[^\p{L}\p{N}\s,&'.-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 120);
 }
 
+// Every Google call goes through here so a refusal (quota, billing, disabled API)
+// shows up in the logs. The request URL is left out because it carries the key.
+async function googleFetch(url: string | URL, init?: RequestInit): Promise<Response> {
+  const r = await fetch(url, init);
+  if (!r.ok) {
+    const body = (await r.clone().text()).slice(0, 500);
+    logger.warn({ status: r.status, path: new URL(url).pathname, body }, "Google Places request failed");
+  }
+  return r;
+}
+
 async function findPlace(name: string, neighborhood: string, borough: string): Promise<string | null> {
   const query = cleanQueryText(`${name} restaurant ${neighborhood} ${borough} New York`);
   const url = new URL("https://maps.googleapis.com/maps/api/place/findplacefromtext/json");
@@ -24,9 +36,14 @@ async function findPlace(name: string, neighborhood: string, borough: string): P
   url.searchParams.set("inputtype", "textquery");
   url.searchParams.set("fields", "place_id");
   url.searchParams.set("key", PLACES_KEY);
-  const r = await fetch(url);
-  if (!r.ok) return null;
-  const data = await r.json() as { candidates?: { place_id: string }[] };
+  const r = await googleFetch(url);
+  if (!r.ok) throw new Error("Places lookup failed");
+  const data = await r.json() as { status?: string; error_message?: string; candidates?: { place_id: string }[] };
+  // This older API reports refusals in the body of a 200 response.
+  if (data.status !== "OK" && data.status !== "ZERO_RESULTS") {
+    logger.warn({ status: data.status, message: data.error_message }, "Google findplacefromtext refused");
+    throw new Error("Places lookup refused");
+  }
   return data.candidates?.[0]?.place_id || null;
 }
 
@@ -41,7 +58,7 @@ async function getPlaceDetails(placeId: string) {
     throw Object.assign(new Error("Invalid place id"), { status: 400 });
   }
   const url = `${PLACES_BASE}/places/${placeId}?fields=${fields}&key=${PLACES_KEY}&languageCode=en`;
-  const r = await fetch(url, {
+  const r = await googleFetch(url, {
     headers: { "X-Goog-Api-Key": PLACES_KEY, "X-Goog-FieldMask": fields },
   });
   if (!r.ok) {
@@ -55,7 +72,7 @@ async function getPlaceDetails(placeId: string) {
 async function resolveCdnUrl(photoName: string, maxWidth = 800): Promise<string | null> {
   if (!SAFE_PHOTO_NAME.test(photoName) || photoName.includes("..")) return null;
   const url = `${PLACES_BASE}/${photoName}/media?maxWidthPx=${maxWidth}&key=${PLACES_KEY}&skipHttpRedirect=true`;
-  const r = await fetch(url, { headers: { "X-Goog-Api-Key": PLACES_KEY } });
+  const r = await googleFetch(url, { headers: { "X-Goog-Api-Key": PLACES_KEY } });
   if (!r.ok) return null;
   const data = await r.json() as { photoUri?: string };
   return data.photoUri || null;
@@ -82,7 +99,7 @@ router.get("/places/search", async (req, res): Promise<void> => {
       },
       maxResultCount: 6,
     };
-    const r = await fetch(`${PLACES_BASE}/places:searchText`, {
+    const r = await googleFetch(`${PLACES_BASE}/places:searchText`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -139,7 +156,7 @@ router.get("/places/explore", async (req, res): Promise<void> => {
       },
       maxResultCount: 8,
     };
-    const r = await fetch(`${PLACES_BASE}/places:searchText`, {
+    const r = await googleFetch(`${PLACES_BASE}/places:searchText`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -198,16 +215,18 @@ router.get("/places/thumbnail/:id", async (req, res): Promise<void> => {
     if (!placeId || !SAFE_PLACE_ID.test(placeId)) { thumbCache.set(cacheKey, null); res.json({ photo_url: null }); return; }
 
     const url = `${PLACES_BASE}/places/${placeId}?fields=photos&key=${PLACES_KEY}`;
-    const r = await fetch(url, { headers: { "X-Goog-Api-Key": PLACES_KEY, "X-Goog-FieldMask": "photos" } });
-    if (!r.ok) { thumbCache.set(cacheKey, null); res.json({ photo_url: null }); return; }
+    const r = await googleFetch(url, { headers: { "X-Goog-Api-Key": PLACES_KEY, "X-Goog-FieldMask": "photos" } });
+    if (!r.ok) { res.status(502).json({ photo_url: null }); return; }
 
     const data = await r.json() as { photos?: { name: string }[] };
     const first = data.photos?.[0];
     const cdnUrl = first ? await resolveCdnUrl(first.name, 600) : null;
+    // Remember "no photo" only when Google says so, not when the lookup failed.
+    if (first && !cdnUrl) { res.status(502).json({ photo_url: null }); return; }
     thumbCache.set(cacheKey, cdnUrl);
     res.json({ photo_url: cdnUrl });
   } catch {
-    res.json({ photo_url: null });
+    res.status(502).json({ photo_url: null });
   }
 });
 
@@ -289,7 +308,7 @@ router.get("/places/photo", async (req, res): Promise<void> => {
     // 2) stored Google photo tokens EXPIRE — fall back to a FRESH lookup by the
     //    stable placeId, which always returns a currently-valid photo.
     if (!url && placeId && SAFE_PLACE_ID.test(placeId)) {
-      const r = await fetch(`${PLACES_BASE}/places/${placeId}?fields=photos&key=${PLACES_KEY}`, {
+      const r = await googleFetch(`${PLACES_BASE}/places/${placeId}?fields=photos&key=${PLACES_KEY}`, {
         headers: { "X-Goog-Api-Key": PLACES_KEY, "X-Goog-FieldMask": "photos" },
       });
       if (r.ok) {
@@ -309,12 +328,12 @@ router.get("/places/photo", async (req, res): Promise<void> => {
 // ── Generic place search (id + location) — for places detail & dining geocoding ──
 async function searchPlace(query: string): Promise<{ id: string; lat: number | null; lng: number | null } | null> {
   if (!PLACES_KEY) return null;
-  const r = await fetch(`${PLACES_BASE}/places:searchText`, {
+  const r = await googleFetch(`${PLACES_BASE}/places:searchText`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Goog-Api-Key": PLACES_KEY, "X-Goog-FieldMask": "places.id,places.location" },
     body: JSON.stringify({ textQuery: query, maxResultCount: 1 }),
   });
-  if (!r.ok) return null;
+  if (!r.ok) throw new Error("Places search failed");
   const d = await r.json() as { places?: { id: string; location?: { latitude: number; longitude: number } }[] };
   const p = d.places?.[0];
   if (!p) return null;
@@ -373,7 +392,7 @@ router.get("/places/detail", async (req, res): Promise<void> => {
       photos,
       reviews,
     };
-    placeDetailCache.set(cacheKey, out);
+    if (photos.length || !rawPhotos.length) placeDetailCache.set(cacheKey, out);
     res.json(out);
   } catch {
     res.json({ reviews: [], photos: [], maps_url: null });
@@ -410,7 +429,7 @@ router.get("/places/dining-nearby", async (req, res): Promise<void> => {
       locationBias: { circle: { center: { latitude: lat, longitude: lng }, radius: 1500 } },
       maxResultCount: 8,
     };
-    const r = await fetch(`${PLACES_BASE}/places:searchText`, {
+    const r = await googleFetch(`${PLACES_BASE}/places:searchText`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -461,7 +480,8 @@ router.get("/places/dining-nearby", async (req, res): Promise<void> => {
       }),
     );
 
-    nearbyDiningCache.set(cacheKey, out);
+    const photosOk = out.every((o, i) => o.photo_url || !(scored[i].p.photos as unknown[] | undefined)?.length);
+    if (photosOk) nearbyDiningCache.set(cacheKey, out);
     res.json(out);
   } catch {
     res.json([]);
