@@ -17,6 +17,8 @@ export interface DayItem {
   sub?: string;
   /** In-app link, e.g. /dining/1001. Absent for the member's own entries. */
   href?: string;
+  /** Poster or photo for the ticket, when the catalog has one. */
+  img?: string;
   start: number;
   dur: number;
   done?: boolean;
@@ -116,20 +118,7 @@ export function suggestStart(items: DayItem[], kind: DayKind, dur: number, now: 
   return at + dur <= DAY_BREAK + 1440 ? at : first;
 }
 
-/** Side-by-side lanes for items that overlap, for the day strip. */
-export function lanes(items: DayItem[]): { lane: Record<string, number>; count: number } {
-  const ends: number[] = [];
-  const lane: Record<string, number> = {};
-  for (const it of sortDay(items)) {
-    let i = ends.findIndex((e) => e <= it.start);
-    if (i < 0) i = ends.length;
-    ends[i] = it.start + it.dur;
-    lane[it.id] = i;
-  }
-  return { lane, count: Math.max(1, ends.length) };
-}
-
-/** The hours the strip shows: 8am to 1am, wider when something sits outside. */
+/** The hours the sky shows: 8am to 1am, wider when something sits outside. */
 export function dayWindow(items: DayItem[], now: number | null): [number, number] {
   let a = 8 * 60, b = 25 * 60;
   for (const it of items) { a = Math.min(a, it.start); b = Math.max(b, it.start + it.dur); }

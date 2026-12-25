@@ -168,8 +168,12 @@ export function getDay(userId: string, day: string): DayItem[] {
   return read(userId)[day] ?? NONE;
 }
 
+/** The last thing added on this device, so the page can print its ticket. */
+export const lastAdded = { id: "" };
+
 export function addItem(userId: string, day: string, item: Omit<DayItem, "id">): DayItem {
   const full: DayItem = { ...item, id: crypto.randomUUID() };
+  lastAdded.id = full.id;
   write(userId, day, [...getDay(userId, day), full], full.id);
   return full;
 }

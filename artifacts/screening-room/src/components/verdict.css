@@ -2,7 +2,7 @@
 .vd { display: flex; flex-direction: column; gap: 8px; animation: rise .16s var(--ease) both; }
 .vd-q { font-size: 14px; font-weight: 500; color: var(--ink); line-height: 1.35; }
 .vd-opts { display: flex; flex-direction: column; gap: 4px; }
-.vd-opt { width: 100%; min-height: 36px; text-align: left; font-size: 14px; color: var(--ink-2); padding: 6px 12px; border-radius: 8px; background: var(--s1); border: 0; cursor: pointer; transition: background-color .16s var(--ease), color .16s var(--ease); }
+.vd-opt { width: 100%; min-height: 36px; text-align: left; font-size: 14px; color: var(--ink-2); padding: 6px 12px; border-radius: 14px; background: var(--s1); border: 0; cursor: pointer; transition: background-color .16s var(--ease), color .16s var(--ease); }
 .vd-opt:hover { background: var(--s3); color: var(--ink); }
 .vd-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
 .vd-link { font-size: 13px; color: var(--ink-2); background: none; border: 0; padding: 4px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--hair-2); }
@@ -12,7 +12,7 @@
 .vd-star { display: grid; place-items: center; height: 32px; background: none; border: 0; cursor: pointer; color: var(--ink-3); }
 .vd-star.lit { color: var(--lamp); }
 
-.vd-panel { background: var(--s1); border-radius: 12px; padding: 20px; margin-bottom: 24px; }
+.vd-panel { background: var(--s1); border-radius: 20px; padding: 20px; margin-bottom: 24px; }
 .vd-panel .vd-q { font-size: 16px; }
 .vd-panel .vd-opts { flex-direction: row; flex-wrap: wrap; }
 .vd-panel .vd-opt { width: auto; min-height: 40px; padding: 0 16px; background: var(--s3); }

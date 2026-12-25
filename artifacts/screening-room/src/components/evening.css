@@ -1,13 +1,13 @@
 /* Planning an evening: pick the occasion, get three stops, swap any of them. */
 .ev-occasions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 40px; }
-.ev-occasion { display: flex; flex-direction: column; gap: 4px; padding: 16px; text-align: left; background: var(--s1); border: 0; border-radius: 12px; cursor: pointer; transition: background-color .16s var(--ease); }
+.ev-occasion { display: flex; flex-direction: column; gap: 4px; padding: 16px; text-align: left; background: var(--s1); border: 0; border-radius: 20px; cursor: pointer; transition: background-color .16s var(--ease); }
 .ev-occasion:hover { background: var(--s2); }
 .ev-occasion[aria-pressed="true"] { background: var(--s3); box-shadow: inset 0 0 0 1px var(--ink-3); }
 .ev-occasion-name { font-size: 16px; font-weight: 500; color: var(--ink); }
 .ev-occasion-tag { font-size: 14px; line-height: 1.4; color: var(--ink-2); }
 .seg.ev-cities { width: fit-content; max-width: 100%; flex-wrap: wrap; margin: -16px 0 32px; }
 
-.ev-context { font-family: var(--display); font-stretch: 75%; font-weight: 600; font-size: clamp(28px, 4vw, 40px); line-height: 1.05; color: var(--ink); margin: 0 0 8px; text-wrap: balance; }
+.ev-context { font-family: var(--display); font-stretch: 105%; font-weight: 900; font-size: clamp(28px, 4vw, 40px); line-height: 1.05; color: var(--ink); margin: 0 0 8px; text-wrap: balance; }
 .ev-acts { list-style: none; margin: 24px 0 0; padding: 0; }
 .ev-act { display: grid; grid-template-columns: 72px 20px minmax(0, 1fr) auto; gap: 16px; padding: 20px 0; border-top: 1px solid var(--hair); }
 .ev-time { font-size: 15px; line-height: 24px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }

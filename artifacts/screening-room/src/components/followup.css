@@ -1,5 +1,5 @@
 /* One question at a time about something already planned */
-.fu-card { background: var(--s1); border-radius: 12px; padding: 20px; animation: rise .24s var(--ease) both; }
+.fu-card { background: var(--s1); border-radius: 20px; padding: 20px; animation: rise .24s var(--ease) both; }
 .fu-title { font-size: 16px; font-weight: 500; color: var(--ink); margin: 0 0 4px; }
 .fu-prompt { font-size: 14px; color: var(--ink-2); margin: 0 0 16px; }
 .fu-actions { display: flex; flex-wrap: wrap; gap: 8px; }

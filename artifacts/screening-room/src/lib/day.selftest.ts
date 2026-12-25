@@ -1,7 +1,7 @@
 // Self-contained tests for the day plan. Run with
 // `node --import tsx artifacts/screening-room/src/lib/day.selftest.ts`
 import {
-  clampStart, clock, dayWindow, lanes, mergeBook, nowMinutes, parseBook, parseTime,
+  clampStart, clock, dayWindow, mergeBook, nowMinutes, parseBook, parseTime,
   shiftKey, span, suggestStart, timeValue, todayKey, type DayItem,
 } from "./day";
 
@@ -34,11 +34,9 @@ ok(suggestStart([it("a", 1170, 120)], "table", 120, null) === 1290, "moves past 
 ok(suggestStart([it("a", 1170, 120), it("b", 1290, 60)], "table", 120, null) === 1350, "moves past two in a row");
 ok(suggestStart([it("a", 1260, 400)], "film", 120, null) === 1260, "keeps its usual hour when nothing later fits");
 
-// Strip
-const l = lanes([it("a", 600, 60), it("b", 630, 60), it("c", 660, 30)]);
-ok(l.count === 2 && l.lane.a === 0 && l.lane.b === 1 && l.lane.c === 0, "overlaps take a second lane, then it's reused");
+// Window
 ok(dayWindow([], null).join() === "480,1500", "an empty day shows 8am to 1am");
-ok(dayWindow([it("a", 330, 60)], null)[0] === 300, "early items widen the strip");
+ok(dayWindow([it("a", 330, 60)], null)[0] === 300, "early items widen it");
 
 // Storage
 ok(Object.keys(parseBook("not json")).length === 0 && Object.keys(parseBook(null)).length === 0, "bad storage is an empty book");

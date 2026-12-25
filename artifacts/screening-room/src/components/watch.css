@@ -18,11 +18,11 @@
 /* ── Watch button form ───────────────────────────────────────────────────── */
 .wt-when-form {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  width: 100%; padding: 16px; background: var(--s1); border-radius: 12px;
+  width: 100%; padding: 16px; background: var(--s1); border-radius: 20px;
 }
 .wt-when-label { font-size: 14px; color: var(--ink-2); }
 .wt-input {
-  height: 40px; padding: 0 12px; border-radius: 8px; font-size: 14px; color-scheme: dark;
+  height: 40px; padding: 0 12px; border-radius: 14px; font-size: 14px; color-scheme: dark;
   background: var(--s2);
   border: 1px solid var(--hair-2); color: var(--ink);
 }

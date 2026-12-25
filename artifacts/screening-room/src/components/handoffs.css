@@ -1,4 +1,4 @@
 /* Links out of the app, and the calendar form */
 .ho-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 40px; }
 .ho-cal-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }
-.ho-cal-input { height: 40px; padding: 0 12px; border-radius: 8px; font-size: 14px; color: var(--ink); background: var(--s2); border: 1px solid var(--hair-2); color-scheme: dark; }
+.ho-cal-input { height: 40px; padding: 0 12px; border-radius: 14px; font-size: 14px; color: var(--ink); background: var(--s2); border: 1px solid var(--hair-2); color-scheme: dark; }

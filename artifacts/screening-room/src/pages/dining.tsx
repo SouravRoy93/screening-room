@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { Link, useLocation } from "wouter";
 import { PageHead } from "@/components/page-head";
-import { UtensilsCrossed, Bookmark, CalendarCheck, Check } from "lucide-react";
+import { KindIcon } from "@/components/kind";
+import { Bookmark, CalendarCheck, Check } from "lucide-react";
 import { useDining } from "@/hooks/use-catalog";
 import { useAuth } from "@/hooks/use-auth";
 import { pushSave, hydrateDining, migrateDiningLocal } from "@/lib/cloud-saves";
@@ -91,7 +92,7 @@ function DiningCard({ r, onFlags }: { r: DiningItem; onFlags?: () => void }) {
           {photo ? (
             <img src={photo} alt="" className={`dc-photo-img${photoLoaded ? " loaded" : ""}`} onLoad={() => setPhotoLoaded(true)} />
           ) : (
-            <div className="dc-photo-placeholder"><UtensilsCrossed size={24} strokeWidth={1.5} aria-hidden /></div>
+            <div className="dc-photo-placeholder"><KindIcon kind="table" size={56} /></div>
           )}
         </div>
         <h3 className="dc-name">{r.name}</h3>

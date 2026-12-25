@@ -1,0 +1,119 @@
+@property --sky-a { syntax: "<color>"; inherits: true; initial-value: #27146b; }
+@property --sky-b { syntax: "<color>"; inherits: true; initial-value: #8a2b8f; }
+@property --sky-c { syntax: "<color>"; inherits: true; initial-value: #f0566a; }
+@property --ground { syntax: "<color>"; inherits: true; initial-value: #22094a; }
+
+/* What sits under the sky takes the colour of its ground. */
+.sky-scope {
+  background: var(--ground); transition: --sky-a .3s linear, --sky-b .3s linear, --sky-c .3s linear, --ground .3s linear;
+  --s1: rgb(255 255 255 / .08); --s2: rgb(255 255 255 / .12); --s3: rgb(255 255 255 / .2); --ink-2: #e2deff; --ink-3: #cfcaff;
+}
+.kind-film { --k: var(--film); } .kind-table { --k: var(--table); } .kind-place { --k: var(--place); } .kind-own { --k: var(--own); }
+
+.sky {
+  position: relative; height: 100svh; min-height: 640px; max-height: 980px; overflow: clip; color: var(--sky-ink);
+  background: linear-gradient(var(--sky-a), var(--sky-b) 58%, var(--sky-c) calc(100% - 4px), var(--ground) 0); user-select: none; -webkit-user-select: none;
+}
+.sky button { -webkit-tap-highlight-color: transparent; }
+.sky [hidden] { display: none; }
+.sky :focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 7px var(--deep); }
+.sky-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sky-star { fill: #fff; opacity: var(--night); }
+.sky-path { fill: none; stroke: var(--sky-ink); stroke-opacity: .5; stroke-width: 3; stroke-dasharray: 1 11; stroke-linecap: round; }
+.sky-links { fill: none; stroke: var(--lamp); stroke-width: 3; stroke-linejoin: round; filter: drop-shadow(0 0 5px var(--lamp)); }
+.sky-city { position: absolute; left: 0; bottom: -1px; max-width: none; pointer-events: none; }
+.sky-city path { fill: var(--ground); }
+.sky-city .far { opacity: .38; }
+.sky-city rect { fill: #ffd66b; opacity: var(--night); }
+
+.sky-head { position: absolute; inset: 0 0 auto; z-index: 6; padding: 20px 28px 0; pointer-events: none; }
+.sky-head > * { pointer-events: auto; }
+.sky-back { position: absolute; z-index: 7; left: 28px; top: 128px; min-height: 44px; padding: 0 18px; border-radius: 99px; background: #fff; color: var(--deep); font-size: 15px; font-weight: 700; cursor: pointer; transition: transform .3s var(--spring); }
+.sky-back:hover { transform: scale(1.06); }
+.sky-back:active { transform: scale(.94); }
+
+.sky-orb {
+  position: absolute; left: 0; top: 0; z-index: 2; width: 92px; height: 92px; margin: -46px; border-radius: 50%; cursor: grab; touch-action: none; background: var(--orb);
+  box-shadow: 0 0 0 13px color-mix(in srgb, var(--orb) 28%, transparent), 0 0 0 28px color-mix(in srgb, var(--orb) 14%, transparent);
+}
+.sky-orb:active { cursor: grabbing; }
+.sky-orb span { position: absolute; top: calc(100% + 13px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 14px; font-weight: 700; }
+.sky-now { position: absolute; left: 0; top: 0; z-index: 1; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--sky-ink); }
+.sky-node {
+  position: absolute; left: 0; top: 0; z-index: 3; width: 52px; height: 52px; margin: -26px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--k); color: var(--deep); touch-action: none; cursor: grab; box-shadow: 0 5px 0 rgb(21 16 74 / .3); transition: scale .4s var(--spring), box-shadow .2s;
+}
+.sky-node:is(:hover, :focus-visible, .on) { scale: 1.16; z-index: 4; }
+.sky-node.held { scale: 1.4; z-index: 9; cursor: grabbing; box-shadow: 0 14px 22px rgb(21 16 74 / .45); }
+.sky-node.kept { background: var(--lamp); }
+.sky-node b {
+  position: absolute; bottom: calc(100% + 9px); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 11px; border-radius: 9px;
+  background: var(--deep); color: #fff; font-size: 13px; font-weight: 600; opacity: 0; scale: .6; transform-origin: 50% 100%; pointer-events: none; transition: opacity .15s, scale .35s var(--spring);
+}
+.sky-node:is(:hover, :focus-visible, .held) b { opacity: 1; scale: 1; }
+
+/* Tickets */
+.sky-deck { position: absolute; z-index: 5; left: 0; right: 0; top: 35%; height: 420px; touch-action: pan-y; cursor: grab; }
+.sky-deck:active { cursor: grabbing; }
+.tk { position: absolute; left: 50%; top: 0; width: 264px; margin-left: -132px; color: var(--deep); filter: drop-shadow(0 16px 22px rgb(10 6 50 / .34)); will-change: transform; }
+.tk-card { transition: transform .35s var(--ease); }
+.tk.on .tk-card { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.tk:not(.on) { cursor: pointer; }
+.tk:not(.on):hover .tk-card { transform: translateY(-14px); }
+.tk-up {
+  position: relative; padding: 12px 12px 18px; background: var(--k); border-radius: 22px 22px 0 0;
+  mask: radial-gradient(circle 13px at 0 100%, #0000 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 13px at 100% 100%, #0000 98%, #000) 100% 0 / 51% 100% no-repeat;
+}
+.torn .tk-up { border-radius: 22px 22px 8px 8px; }
+.tk-pic { position: relative; display: grid; place-items: center; height: 176px; overflow: hidden; border-radius: 12px; background: rgb(21 16 74 / .13); color: inherit; }
+.tk-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; }
+.tk-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 40%, rgb(255 255 255 / .5) 50%, transparent 60%); transform: translateX(-110%); }
+.tk.on:hover .tk-pic::after { transform: translateX(110%); transition: transform .7s; }
+.tk-time { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 0 3px; font: 900 36px/44px var(--display); letter-spacing: -.03em; white-space: nowrap; }
+.tk-edit { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: inherit; cursor: pointer; transition: background-color .16s, transform .3s var(--spring); }
+.tk-edit:hover { background: rgb(21 16 74 / .14); transform: rotate(-12deg); }
+.tk-up h3 { margin: 2px 3px 0; font-size: 20px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-up small { display: block; margin: 3px 3px 0; font-size: 14px; font-weight: 600; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-kept { position: absolute; right: 18px; top: 20px; rotate: 9deg; padding: 11px 13px; border-radius: 9px; background: var(--lamp); color: var(--deep); font: 900 20px/1 var(--display); font-stretch: 115%; }
+.tk-stub {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 78px; border: 0; border-top: 3px dashed var(--deep); border-radius: 0 0 22px 22px;
+  background: var(--k); color: var(--deep); font-size: 17px; font-weight: 700; cursor: grab; touch-action: none; transform-origin: 0 0;
+  mask: radial-gradient(circle 13px at 0 0, #0000 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 13px at 100% 0, #0000 98%, #000) 100% 0 / 51% 100% no-repeat;
+}
+.tk-stub:focus-visible { outline-offset: -8px; outline-color: var(--deep); box-shadow: none; }
+.tk-stub:hover { transform: rotate(3deg) translateY(3px); transition: transform .3s var(--spring); }
+.tk-stub.pulled { transition: none; }
+.tk-stub.flying { position: fixed; z-index: 45; width: 264px; margin: 0; pointer-events: none; transform-origin: 50% 50%; }
+.tk.on .tk-stub svg { animation: nudge 1.8s var(--ease) 3; }
+@keyframes nudge { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(6px); } }
+.tk-again { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 58px; margin-top: 12px; border: 2px dashed currentColor; border-radius: 16px; color: var(--sky-ink); font-size: 15px; font-weight: 700; cursor: pointer; }
+.tk:not(.on) .tk-again { visibility: hidden; }
+.sky-bit { position: fixed; z-index: 99; border-radius: 2px; pointer-events: none; }
+
+/* An empty day */
+.sky-blank { width: min(420px, calc(100% - 40px)); margin: 6px auto 0; padding: 26px 24px; border-radius: 26px; background: #fff; color: var(--deep); text-align: center; cursor: default; box-shadow: 0 20px 40px rgb(10 6 50 / .35); }
+.sky-blank h2 { margin: 0; font: 900 27px/1.05 var(--display); font-stretch: 112%; letter-spacing: -.02em; }
+.sky-blank p { margin: 10px 0 18px; font-size: 16px; }
+.sky-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sky-kinds button { display: grid; place-items: center; align-content: center; gap: 6px; min-height: 96px; border-radius: 18px; background: var(--k); color: var(--deep); font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 0 var(--deep); transition: transform .15s, box-shadow .15s; }
+.sky-kinds button:hover { transform: translateY(-3px); box-shadow: 0 9px 0 var(--deep); }
+.sky-kinds button:active { transform: translateY(6px); box-shadow: 0 0 0 var(--deep); }
+
+@media (max-width: 640px) {
+  .sky-head { padding: 16px 16px 0 20px; }
+  .sky-back { left: 50%; top: 26%; translate: -50% 0; }
+  .sky-orb { width: 64px; height: 64px; margin: -32px; box-shadow: 0 0 0 9px color-mix(in srgb, var(--orb) 28%, transparent); }
+  .sky-orb span { top: calc(100% + 7px); }
+  .sky-node { width: 44px; height: 44px; margin: -22px; }
+  .sky-node .ic { width: 21px; }
+  .sky-deck { top: 34%; }
+  .tk-pic { height: 160px; }
+}
+@media (max-height: 800px) {
+  .sky-deck { top: 34%; }
+  .tk-pic { height: 104px; }
+  .tk-stub { height: 64px; }
+  .sky-blank { padding: 18px 20px; }
+  .sky-blank p { margin: 6px 0 12px; }
+  .sky-kinds button { min-height: 68px; }
+}

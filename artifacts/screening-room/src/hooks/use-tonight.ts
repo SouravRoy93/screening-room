@@ -81,7 +81,7 @@ export function useTonight(): { plan: TonightPlan | null; ready: boolean } {
     let alive = true;
     supabase
       .from("tracked_items")
-      .select("tmdb_id, media_type, title, year, genres, status")
+      .select("tmdb_id, media_type, title, year, genres, status, poster_path")
       .eq("user_id", user.id)
       .eq("vertical", "films")
       .in("status", ["want", "watching"])
