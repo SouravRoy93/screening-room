@@ -48,7 +48,7 @@ export function VerdictCard({
               onClick={() => onExplicit(n)}
               aria-label={`Rate ${n} out of 10`}
             >
-              <Star size={13} strokeWidth={2} aria-hidden />
+              <Star size={13} strokeWidth={1.5} aria-hidden />
             </button>
           ))}
         </div>
@@ -71,7 +71,7 @@ export function VerdictCard({
         ))}
       </div>
       <div className="vd-foot">
-        <button className="vd-link" onClick={() => setStars(true)}>or just rate it ★</button>
+        <button className="vd-link" onClick={() => setStars(true)}>Give a number instead</button>
         <button className="vd-link vd-later" onClick={onDismiss}>Later</button>
       </div>
     </div>

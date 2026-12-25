@@ -2,7 +2,7 @@
 // picker (defaulting to a civilised time) and downloads an .ics carrying the
 // app's concierge notes into the user's real calendar.
 import { useState } from "react";
-import { CalendarPlus } from "lucide-react";
+import { Download } from "lucide-react";
 import "./handoffs.css";
 import { downloadIcs, toLocalInput, type CalendarEvent } from "@/lib/handoffs";
 
@@ -24,8 +24,8 @@ export function AddToCalendar({ defaultWhen, makeEvent, label = "Add to calendar
 
   return (
     <>
-      <button type="button" className="ho-btn" onClick={() => setOpen(v => !v)} aria-expanded={open}>
-        <CalendarPlus size={12} /> {label}
+      <button type="button" className="btn" onClick={() => setOpen(v => !v)} aria-expanded={open}>
+        <Download size={16} strokeWidth={1.5} aria-hidden /> {label}
       </button>
       {open && (
         <form className="ho-cal-form" onSubmit={submit}>
@@ -36,7 +36,7 @@ export function AddToCalendar({ defaultWhen, makeEvent, label = "Add to calendar
             onChange={e => setWhen(e.target.value)}
             aria-label="When"
           />
-          <button type="submit" className="ho-btn ho-btn-gold">Download invite</button>
+          <button type="submit" className="btn btn-primary">Download invite</button>
         </form>
       )}
     </>

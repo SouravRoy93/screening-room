@@ -50,14 +50,9 @@ function esc(s: string): string {
   return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 }
 
-/** Deterministic given (event, uid, stamp) — see handoffs.selftest.ts. */
-export function buildIcs(ev: CalendarEvent, uid: string, stamp: Date): string {
+function eventLines(ev: CalendarEvent, uid: string, stamp: Date): string[] {
   const end = new Date(ev.start.getTime() + ev.durationMin * 60_000);
-  const lines = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//Screening Room//EN",
-    "CALSCALE:GREGORIAN",
+  return [
     "BEGIN:VEVENT",
     `UID:${uid}`,
     `DTSTAMP:${icsDate(stamp)}`,
@@ -67,22 +62,48 @@ export function buildIcs(ev: CalendarEvent, uid: string, stamp: Date): string {
     ...(ev.location ? [`LOCATION:${esc(ev.location)}`] : []),
     ...(ev.description ? [`DESCRIPTION:${esc(ev.description)}`] : []),
     "END:VEVENT",
-    "END:VCALENDAR",
   ];
-  return lines.join("\r\n") + "\r\n";
 }
 
-/** Browser-only: build the invite and hand it to the user as a download. */
-export function downloadIcs(ev: CalendarEvent): void {
-  const uid = `${ev.start.getTime()}-${ev.title.replace(/\W+/g, "").slice(0, 24)}@screening-room`;
-  const blob = new Blob([buildIcs(ev, uid, new Date())], { type: "text/calendar;charset=utf-8" });
+/** One file, one or many events. */
+export function buildIcsMany(evs: { ev: CalendarEvent; uid: string }[], stamp: Date): string {
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Screening Room//EN",
+    "CALSCALE:GREGORIAN",
+    ...evs.flatMap(({ ev, uid }) => eventLines(ev, uid, stamp)),
+    "END:VCALENDAR",
+  ].join("\r\n") + "\r\n";
+}
+
+/** Deterministic given (event, uid, stamp) — see handoffs.selftest.ts. */
+export function buildIcs(ev: CalendarEvent, uid: string, stamp: Date): string {
+  return buildIcsMany([{ ev, uid }], stamp);
+}
+
+const icsUid = (ev: CalendarEvent) =>
+  `${ev.start.getTime()}-${ev.title.replace(/\W+/g, "").slice(0, 24)}@screening-room`;
+
+function saveIcs(text: string, name: string): void {
+  const blob = new Blob([text], { type: "text/calendar;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = ev.title.replace(/\W+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() + ".ics";
+  a.download = name.replace(/\W+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() + ".ics";
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(a.href);
+}
+
+/** Browser-only: build the invite and hand it to the user as a download. */
+export function downloadIcs(ev: CalendarEvent): void {
+  saveIcs(buildIcs(ev, icsUid(ev), new Date()), ev.title);
+}
+
+/** Browser-only: a whole day as one calendar file. */
+export function downloadDayIcs(evs: CalendarEvent[], name: string): void {
+  saveIcs(buildIcsMany(evs.map((ev) => ({ ev, uid: icsUid(ev) })), new Date()), name);
 }
 
 // ── Time helpers ─────────────────────────────────────────────────────────────

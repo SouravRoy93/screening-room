@@ -3,8 +3,12 @@ import { stampDiningFlag } from "@/lib/followups";
 import { resyUrl, openTableUrl, mapsUrl, nextSaturday } from "@/lib/handoffs";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { WatchButton } from "@/components/watch-button";
-import { useParams, useLocation } from "wouter";
-import { ChevronLeft, Star, ExternalLink, MapPin, Clock, Globe, Bookmark, CheckCircle } from "lucide-react";
+import { Link, useParams } from "wouter";
+import { PageHead } from "@/components/page-head";
+import { AddToDay } from "@/components/add-to-day";
+import { tablePlan } from "@/components/command-palette";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Bookmark, CalendarCheck, Check, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { useDining } from "@/hooks/use-catalog";
 import { pushSave } from "@/lib/cloud-saves";
 import type { DiningItem } from "@/types";
@@ -36,19 +40,13 @@ const TAG_OPTIONS = [
   "Business lunch", "Hidden gem", "Worth the splurge", "Take visitors here",
 ];
 
-function priceStr(p: number) { return "$".repeat(Math.max(1, Math.min(4, p))); }
-
 function StarRow({ rating }: { rating: number }) {
   return (
-    <span className="ddp-star-row">
-      {Array.from({ length: 5 }, (_, i) => (
-        <Star key={i} size={13} fill={i < Math.round(rating) ? "#ffd36b" : "none"} color={i < Math.round(rating) ? "#ffd36b" : "rgba(255,255,255,0.25)"} />
-      ))}
-    </span>
+    <span className="rev-stars"><Star size={14} strokeWidth={1.5} aria-hidden /> {rating} of 5</span>
   );
 }
 
-function MoreLikeThis({ current, dining, onNav }: { current: DiningItem; dining: DiningItem[]; onNav: (path: string) => void }) {
+function MoreLikeThis({ current, dining }: { current: DiningItem; dining: DiningItem[] }) {
   const similar = useMemo(() => {
     return dining
       .filter(d => d.id !== current.id)
@@ -87,23 +85,22 @@ function MoreLikeThis({ current, dining, onNav }: { current: DiningItem; dining:
 
   return (
     <div className="ddp-more-section">
-      <div className="ddp-more-head">MORE LIKE THIS</div>
+      <h2 className="mdp-section-label">More like this</h2>
       <div className="ddp-more-grid">
         {similar.map(d => (
-          <button key={d.id} className="ddp-more-card" onClick={() => onNav(`/dining/${d.id}`)}>
+          <Link key={d.id} className="ddp-more-card" href={`/dining/${d.id}`}>
             <div className="ddp-more-thumb">
               {thumbs[d.id] ? (
-                <img src={thumbs[d.id]!} alt={d.name} className="ddp-more-thumb-img" loading="lazy" />
+                <img src={thumbs[d.id]!} alt="" className="ddp-more-thumb-img" loading="lazy" onError={() => setThumbs(prev => ({ ...prev, [d.id]: null }))} />
               ) : (
                 <div className="ddp-more-thumb-placeholder" />
               )}
-              {d.format && <span className="ddp-more-badge">{d.format}</span>}
             </div>
             <div className="ddp-more-info">
               <span className="ddp-more-name">{d.name}</span>
-              <span className="ddp-more-meta">{d.cuisine}{d.neighborhood ? ` · ${d.neighborhood}` : ""}</span>
+              <span className="ddp-more-meta">{[d.cuisine, d.neighborhood].filter(Boolean).join(", ")}</span>
             </div>
-          </button>
+          </Link>
         ))}
       </div>
     </div>
@@ -112,7 +109,6 @@ function MoreLikeThis({ current, dining, onNav }: { current: DiningItem; dining:
 
 export default function DiningDetailPage() {
   const params = useParams<{ id: string }>();
-  const [, nav] = useLocation();
   const { dining } = useDining();
 
   const isLive = params.id === "live" || params.id === undefined;
@@ -247,24 +243,8 @@ export default function DiningDetailPage() {
 
   return (
     <div className="ddp-root">
-      {/* ── TOP BAR ── */}
-      <div className="ddp-topbar">
-        <button className="ddp-back" onClick={() => nav("/dining")}>
-          <ChevronLeft size={16} /> Back
-        </button>
-        {places?.maps_url && (
-          <a
-            href={places.maps_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ddp-reserve-btn"
-          >
-            Reserve a table <ExternalLink size={13} />
-          </a>
-        )}
-      </div>
+      <PageHead back={{ label: "Dining", href: "/dining" }} />
 
-      {/* ── PHOTO STRIP ── */}
       <div className="ddp-photo-strip">
         {placesLoading ? (
           Array.from({ length: 5 }).map((_, i) => (
@@ -272,12 +252,12 @@ export default function DiningDetailPage() {
           ))
         ) : photos.length > 0 ? (
           photos.slice(0, 5).map((src, i) => (
-            <button key={i} className="ddp-photo-cell" onClick={() => setLightboxIdx(i)}>
+            <button key={i} className="ddp-photo-cell" aria-label={`Photo ${i + 1} of ${photos.length}`} onClick={() => setLightboxIdx(i)}>
               <img src={src} alt="" loading="lazy" />
             </button>
           ))
         ) : (
-          <div className="ddp-photo-strip-empty">No photos available</div>
+          <div className="ddp-photo-strip-empty">No photos for this one</div>
         )}
       </div>
 
@@ -286,53 +266,52 @@ export default function DiningDetailPage() {
 
         {/* Rating + Name */}
         <div className="ddp-name-block">
-          {places?.rating && (
-            <div className="ddp-google-rating">
-              <Star size={14} fill="#ffd36b" color="#ffd36b" />
-              <span>{places.rating.toFixed(1)}</span>
-              {places.user_rating_count && (
-                <span className="ddp-rating-count">({places.user_rating_count.toLocaleString()})</span>
-              )}
-            </div>
-          )}
-          <h1 className="ddp-title">{r?.name || "…"}</h1>
+          <h1 className="ddp-title">{r?.name || " "}</h1>
           <p className="ddp-subtitle">
-            {r?.cuisine}
-            {r?.format ? ` · ${r.format}` : ""}
+            <span>{[r?.cuisine, r?.format].filter(Boolean).join(", ")}</span>
+            {places?.rating && (
+              <span className="mdp-vote">
+                <Star size={14} strokeWidth={1.5} aria-hidden /> {places.rating.toFixed(1)} on Google
+                {places.user_rating_count && <small>{places.user_rating_count.toLocaleString("en-US")} ratings</small>}
+              </span>
+            )}
           </p>
         </div>
 
         {/* Action buttons — Want to go / Booked / Been here */}
-        <div className="ddp-actions-row">
+        <div className="mdp-actions">
+          {r && <AddToDay item={isLive ? { kind: "table", title: r.name, sub: r.neighborhood, dur: 120 } : tablePlan(r)} />}
+          <div className="mdp-status-row">
           <button
-            className={`ddp-act-btn${saved ? " active" : ""}`}
+            className="mdp-status-btn" aria-pressed={saved}
             onClick={() => { setSaved(v => { localStorage.setItem(savedKey, !v ? "1" : "0"); stampDiningFlag(storageKey, "saved", !v); syncCloud({ saved: !v, booked, visited }); return !v; }); }}
           >
-            <Bookmark size={14} fill={saved ? "currentColor" : "none"} />
+            <Bookmark size={16} strokeWidth={1.5} aria-hidden />
             Want to go
           </button>
           <button
-            className={`ddp-act-btn${booked ? " active" : ""}`}
+            className="mdp-status-btn" aria-pressed={booked}
             onClick={() => { setBooked(v => { localStorage.setItem(bookedKey, !v ? "1" : "0"); stampDiningFlag(storageKey, "booked", !v); syncCloud({ saved, booked: !v, visited }); return !v; }); }}
           >
-            <CheckCircle size={14} fill={booked ? "currentColor" : "none"} />
+            <CalendarCheck size={16} strokeWidth={1.5} aria-hidden />
             Booked
           </button>
           <button
-            className={`ddp-act-btn${visited ? " active" : ""}`}
+            className="mdp-status-btn" aria-pressed={visited}
             onClick={() => { setVisited(v => { localStorage.setItem(visitedKey, !v ? "1" : "0"); stampDiningFlag(storageKey, "visited", !v); syncCloud({ saved, booked, visited: !v }); return !v; }); }}
           >
-            <CheckCircle size={14} fill={visited ? "currentColor" : "none"} />
-            Been here
+            <Check size={16} strokeWidth={1.5} aria-hidden />
+            Been
           </button>
+          </div>
         </div>
 
         {/* From intent to action — booking handoffs (roadmap #10) */}
         {r && (
           <div className="ho-row">
-            <a className="ho-btn" href={resyUrl(r.name)} target="_blank" rel="noopener noreferrer">Resy <ExternalLink size={11} /></a>
-            <a className="ho-btn" href={openTableUrl(r.name, r.city || "New York")} target="_blank" rel="noopener noreferrer">OpenTable <ExternalLink size={11} /></a>
-            <a className="ho-btn" href={mapsUrl(`${r.name} ${places?.address || r.neighborhood || r.city || "New York"}`)} target="_blank" rel="noopener noreferrer">Maps <ExternalLink size={11} /></a>
+            <a className="btn" href={resyUrl(r.name)} target="_blank" rel="noopener noreferrer">Resy</a>
+            <a className="btn" href={openTableUrl(r.name, r.city || "New York")} target="_blank" rel="noopener noreferrer">OpenTable</a>
+            <a className="btn" href={mapsUrl(`${r.name} ${places?.address || r.neighborhood || r.city || "New York"}`)} target="_blank" rel="noopener noreferrer">Maps</a>
             <AddToCalendar
               defaultWhen={nextSaturday(19, 30)}
               makeEvent={when => ({
@@ -353,7 +332,7 @@ export default function DiningDetailPage() {
               kind="table"
               refId={r.id}
               title={r.name}
-              subtitle={[r.cuisine, r.neighborhood].filter(Boolean).join(" · ")}
+              subtitle={[r.cuisine, r.neighborhood].filter(Boolean).join(", ")}
               askForDate
             />
           </div>
@@ -363,19 +342,19 @@ export default function DiningDetailPage() {
         <div className="ddp-info-table">
           {places?.address && (
             <div className="ddp-info-row">
-              <span className="ddp-info-key"><MapPin size={13} /> ADDRESS</span>
+              <span className="ddp-info-key">Address</span>
               <span className="ddp-info-val">{places.address}</span>
             </div>
           )}
           {places?.today_hours && (
             <div className="ddp-info-row">
-              <span className="ddp-info-key"><Clock size={13} /> TODAY</span>
+              <span className="ddp-info-key">Today</span>
               <span className="ddp-info-val">{places.today_hours}</span>
             </div>
           )}
           {places?.website && (
             <div className="ddp-info-row">
-              <span className="ddp-info-key"><Globe size={13} /> WEBSITE</span>
+              <span className="ddp-info-key">Website</span>
               <a href={places.website} target="_blank" rel="noopener noreferrer" className="ddp-info-link">
                 {places.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
               </a>
@@ -383,16 +362,16 @@ export default function DiningDetailPage() {
           )}
           {places?.maps_url && (
             <div className="ddp-info-row">
-              <span className="ddp-info-key"><MapPin size={13} /> MAPS</span>
+              <span className="ddp-info-key">Maps</span>
               <a href={places.maps_url} target="_blank" rel="noopener noreferrer" className="ddp-info-link">
-                Open in Google Maps ↗
+                Open in Google Maps
               </a>
             </div>
           )}
           {!placesLoading && !places && r && (
             <>
               <div className="ddp-info-row">
-                <span className="ddp-info-key"><MapPin size={13} /> LOCATION</span>
+                <span className="ddp-info-key">Location</span>
                 <span className="ddp-info-val">{r.neighborhood}{r.borough ? `, ${r.borough}` : ""}</span>
               </div>
             </>
@@ -401,19 +380,16 @@ export default function DiningDetailPage() {
 
         {/* Our take — curated traits & scores */}
         {r && (r.scores || r.signature || r.recognition || (r.occasion && r.occasion.length > 0) || r.chef) && (
-          <div className="ddp-section" style={{ marginTop: 18 }}>
-            <div className="ddp-section-label">Our take</div>
-            {r.recognition && <p style={{ color: "#f0b429", fontWeight: 600, margin: "4px 0 8px" }}>★ {r.recognition}</p>}
+          <section className="mdp-section">
+            <h2 className="mdp-section-label">Our take</h2>
+            {r.recognition && <p className="ddp-lead">{r.recognition}</p>}
             {r.signature && (
-              <div className="ddp-must-order">
-                <span className="ddp-must-order-label">MUST ORDER</span>
-                <span className="ddp-must-order-text">{r.signature}</span>
-              </div>
+              <p className="ddp-lead"><span>What to order</span> {r.signature}</p>
             )}
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 16px", fontSize: 13, marginBottom: 14 }}>
+            <dl className="facts">
               {([
-                ["Reservation", r.rope ? (["Walk-in friendly", "Book ahead", "Hard to get", "Near-impossible"][Math.max(0, Math.min(3, r.rope - 1))]) : ""],
+                ["Reservation", r.rope ? ["Walk-in", "Walk-in", "Easy to book", "Plan ahead", "Hard to get", "Near impossible"][Math.min(5, r.rope)] : ""],
                 ["Noise", r.noise || ""],
                 ["Dress", r.dress || ""],
                 ["Best tables", r.bestTables || ""],
@@ -423,107 +399,108 @@ export default function DiningDetailPage() {
                 ["Good for", (r.occasion || []).join(", ")],
               ] as [string, string][]).filter(([, v]) => v).map(([k, v]) => (
                 <div key={k}>
-                  <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 11, textTransform: "uppercase", letterSpacing: 0.5 }}>{k}</div>
-                  <div style={{ color: "rgba(255,255,255,0.85)" }}>{v}</div>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
 
             {r.scores && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <div className="scores">
                 {([
                   ["Food", r.scores.food], ["Service", r.scores.service], ["Ambiance", r.scores.ambiance],
                   ["Beverage", r.scores.beverage], ["View", r.scores.view], ["Value", r.scores.value],
                   ["Privacy", r.scores.privacy], ["Clientele", r.scores.clientele], ["Consistency", r.scores.consistency],
                   ["Romantic", r.scores.romantic], ["Business", r.scores.business],
                 ] as [string, number | undefined][]).filter((x): x is [string, number] => typeof x[1] === "number").map(([k, v]) => (
-                  <div key={k} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <div style={{ width: 92, fontSize: 12, color: "rgba(255,255,255,0.5)" }}>{k}</div>
-                    <div style={{ flex: 1, height: 6, background: "rgba(255,255,255,0.1)", borderRadius: 3 }}>
-                      <div style={{ width: `${v * 20}%`, height: "100%", background: "linear-gradient(90deg,#f59e0b,#ef4444)", borderRadius: 3 }} />
-                    </div>
-                    <div style={{ width: 16, fontSize: 12, color: "rgba(255,255,255,0.6)", textAlign: "right" }}>{v}</div>
+                  <div key={k} className="score">
+                    <span>{k}</span>
+                    <i aria-hidden><b style={{ width: `${v * 20}%` }} /></i>
+                    <span>{v} of 5</span>
                   </div>
                 ))}
               </div>
             )}
-          </div>
+          </section>
         )}
 
         {/* Your Notes */}
         <div className="ddp-notes-card">
-          <div className="ddp-notes-head">
-            YOUR NOTES
-            {notesSaved && <span className="ddp-notes-saved">Saved ✓</span>}
-          </div>
+          <h2 className="mdp-section-label">
+            Your notes
+            {notesSaved && <small role="status">Saved</small>}
+          </h2>
           <textarea
             className="ddp-notes-input"
-            placeholder="How was it? Any thoughts..."
+            aria-label="How was it?"
+            placeholder="How was it?"
             value={notes}
             onChange={e => autoSave(() => setNotes(e.target.value))}
             rows={4}
           />
           <input
             className="ddp-notes-line"
-            placeholder="Standout dishes (e.g. the duck, black truffle pasta)"
+            aria-label="Best dishes"
+            placeholder="Best dishes, like the duck"
             value={dish}
             onChange={e => autoSave(() => setDish(e.target.value))}
           />
           <input
             className="ddp-notes-line"
+            aria-label="Who did you go with?"
             placeholder="Who did you go with?"
             value={withWho}
             onChange={e => autoSave(() => setWithWho(e.target.value))}
           />
-          <div className="ddp-tag-label">TAG IT</div>
-          <div className="ddp-tags">
+          <div className="chips">
             {TAG_OPTIONS.map(tag => (
               <button
                 key={tag}
-                className={`ddp-tag${tags.has(tag) ? " on" : ""}`}
+                className="chip"
+                aria-pressed={tags.has(tag)}
                 onClick={() => toggleTag(tag)}
               >
                 {tag}
               </button>
             ))}
           </div>
-          <button className="ddp-save-btn" onClick={persistNotes}>Save notes</button>
+          <button className="btn" onClick={persistNotes}>Save notes</button>
         </div>
 
         {/* Google Reviews — max 3, 4-line clamp, expand on click */}
         {places?.reviews && places.reviews.length > 0 && (
           <div className="ddp-reviews-section">
-            <div className="ddp-reviews-head">GOOGLE REVIEWS</div>
+            <h2 className="mdp-section-label">Google reviews</h2>
             {(showAllReviews ? places.reviews : places.reviews.slice(0, 3)).map((rev, i) => {
               const expanded = expandedReviews.has(i);
               return (
-                <div key={i} className="ddp-review-card"
-                  onClick={() => setExpandedReviews(prev => {
-                    const next = new Set(prev);
-                    if (next.has(i)) next.delete(i); else next.add(i);
-                    return next;
-                  })}
-                  style={{ cursor: "pointer" }}
-                >
+                <div key={i} className="ddp-review-card">
                   <div className="ddp-review-top">
                     <span className="ddp-review-author">{rev.author}</span>
                     <StarRow rating={rev.rating} />
                   </div>
                   <p className={`ddp-review-text${expanded ? " expanded" : ""}`}>{rev.text}</p>
-                  {rev.relativeTime && (
-                    <p className="ddp-review-time">{rev.relativeTime}</p>
-                  )}
+                  <p className="ddp-review-time">
+                    {rev.relativeTime}
+                    {rev.text.length > 220 && (
+                      <button className="lnk" aria-expanded={expanded} onClick={() => setExpandedReviews(prev => {
+                        const next = new Set(prev);
+                        if (next.has(i)) next.delete(i); else next.add(i);
+                        return next;
+                      })}>{expanded ? "Show less" : "Read all"}</button>
+                    )}
+                  </p>
                 </div>
               );
             })}
             {places.reviews.length > 3 && (
-              <button className="ddp-see-more-reviews" onClick={() => setShowAllReviews(v => !v)}>
+              <button className="btn" onClick={() => setShowAllReviews(v => !v)}>
                 {showAllReviews ? "Show fewer reviews" : `See all ${places.reviews.length} reviews`}
               </button>
             )}
             {places.maps_url && (
-              <a href={places.maps_url} target="_blank" rel="noopener noreferrer" className="ddp-more-google">
-                More google reviews <ExternalLink size={12} />
+              <a href={places.maps_url} target="_blank" rel="noopener noreferrer" className="btn">
+                More on Google
               </a>
             )}
           </div>
@@ -531,40 +508,46 @@ export default function DiningDetailPage() {
 
         {/* More like this */}
         {restaurant && dining.length > 0 && (
-          <MoreLikeThis current={restaurant} dining={dining} onNav={nav} />
+          <MoreLikeThis current={restaurant} dining={dining} />
         )}
 
         {/* Our blurb + signature if no Places data */}
         {!placesLoading && !places && r && (
           <>
             {r.blurb && (
-              <div className="ddp-section">
-                <div className="ddp-section-label">About</div>
-                <p className="ddp-blurb">{r.blurb}</p>
-              </div>
-            )}
-            {r.signature && (
-              <div className="ddp-signature">
-                <p className="ddp-signature-text">✦ {r.signature}</p>
+              <div className="mdp-section">
+                <h2 className="mdp-section-label">About</h2>
+                <p className="mdp-overview">{r.blurb}</p>
               </div>
             )}
           </>
         )}
 
-        <div style={{ height: 48 }} />
       </div>
 
       {/* Lightbox */}
-      {lightboxIdx !== null && photos.length > 0 && (
-        <div className="ddp-lightbox" onClick={() => setLightboxIdx(null)}>
-          <img src={photos[lightboxIdx]} alt="" className="ddp-lightbox-img" onClick={e => e.stopPropagation()} />
-          <div className="ddp-lightbox-nav">
-            <button onClick={e => { e.stopPropagation(); setLightboxIdx((lightboxIdx - 1 + photos.length) % photos.length); }}>‹</button>
-            <span>{lightboxIdx + 1} / {photos.length}</span>
-            <button onClick={e => { e.stopPropagation(); setLightboxIdx((lightboxIdx + 1) % photos.length); }}>›</button>
-          </div>
-        </div>
-      )}
+      <Dialog open={lightboxIdx !== null} onOpenChange={(o) => { if (!o) setLightboxIdx(null); }}>
+        <DialogContent
+          className="lightbox" aria-describedby={undefined}
+          onKeyDown={e => {
+            if (lightboxIdx === null) return;
+            if (e.key === "ArrowLeft") setLightboxIdx((lightboxIdx - 1 + photos.length) % photos.length);
+            if (e.key === "ArrowRight") setLightboxIdx((lightboxIdx + 1) % photos.length);
+          }}
+        >
+          <DialogTitle className="sr-only">Photos of {r?.name}</DialogTitle>
+          {lightboxIdx !== null && (
+            <>
+              <img src={photos[lightboxIdx]} alt="" />
+              <div className="lightbox-nav">
+                <button className="icon-btn" aria-label="Previous photo" onClick={() => setLightboxIdx((lightboxIdx - 1 + photos.length) % photos.length)}><ChevronLeft size={20} strokeWidth={1.5} aria-hidden /></button>
+                <span>{lightboxIdx + 1} of {photos.length}</span>
+                <button className="icon-btn" aria-label="Next photo" onClick={() => setLightboxIdx((lightboxIdx + 1) % photos.length)}><ChevronRight size={20} strokeWidth={1.5} aria-hidden /></button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, Cell, LineChart, Line,
+  ResponsiveContainer, LineChart, Line,
 } from "recharts";
 import type { TrackedItem } from "@/types";
 
@@ -23,19 +23,16 @@ export function RatingsBarChart({ items }: Props) {
   return (
     <ResponsiveContainer width="100%" height={200}>
       <BarChart data={data} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-        <XAxis dataKey="rating" tick={{ fill: "#9ca3af", fontSize: 11 }} />
-        <YAxis tick={{ fill: "#9ca3af", fontSize: 11 }} allowDecimals={false} />
+        <CartesianGrid stroke="var(--hair)" vertical={false} />
+        <XAxis dataKey="rating" tick={{ fill: "var(--ink-3)", fontSize: 12 }} axisLine={false} tickLine={false} />
+        <YAxis tick={{ fill: "var(--ink-3)", fontSize: 12 }} axisLine={false} tickLine={false} allowDecimals={false} />
         <Tooltip
-          contentStyle={{ background: "#14141d", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8 }}
-          labelStyle={{ color: "#ffd36b" }}
-          itemStyle={{ color: "#e5e7eb" }}
+          cursor={{ fill: "var(--hair)", stroke: "var(--hair)" }}
+          contentStyle={{ background: "var(--s2)", border: "1px solid var(--hair-2)", borderRadius: 8 }}
+          labelStyle={{ color: "var(--ink)" }}
+          itemStyle={{ color: "var(--ink-2)" }}
         />
-        <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-          {data.map((_, i) => (
-            <Cell key={i} fill={`hsl(${260 + i * 8}, 80%, 65%)`} />
-          ))}
-        </Bar>
+        <Bar dataKey="count" name="Titles" radius={[4, 4, 0, 0]} fill="var(--ink-2)" activeBar={{ fill: "var(--lamp)" }} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -62,15 +59,16 @@ export function WatchedOverTimeChart({ items }: Props) {
   return (
     <ResponsiveContainer width="100%" height={200}>
       <LineChart data={data} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-        <XAxis dataKey="month" tick={{ fill: "#9ca3af", fontSize: 11 }} />
-        <YAxis tick={{ fill: "#9ca3af", fontSize: 11 }} allowDecimals={false} />
+        <CartesianGrid stroke="var(--hair)" vertical={false} />
+        <XAxis dataKey="month" tick={{ fill: "var(--ink-3)", fontSize: 12 }} axisLine={false} tickLine={false} />
+        <YAxis tick={{ fill: "var(--ink-3)", fontSize: 12 }} axisLine={false} tickLine={false} allowDecimals={false} />
         <Tooltip
-          contentStyle={{ background: "#14141d", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8 }}
-          labelStyle={{ color: "#ffd36b" }}
-          itemStyle={{ color: "#e5e7eb" }}
+          cursor={{ fill: "var(--hair)", stroke: "var(--hair)" }}
+          contentStyle={{ background: "var(--s2)", border: "1px solid var(--hair-2)", borderRadius: 8 }}
+          labelStyle={{ color: "var(--ink)" }}
+          itemStyle={{ color: "var(--ink-2)" }}
         />
-        <Line type="monotone" dataKey="count" stroke="#8b5cf6" strokeWidth={2} dot={{ fill: "#8b5cf6" }} />
+        <Line type="monotone" dataKey="count" name="Titles" stroke="var(--ink-2)" strokeWidth={2} dot={{ fill: "var(--ink-2)", stroke: "none", r: 3 }} activeDot={{ fill: "var(--lamp)", stroke: "none" }} isAnimationActive={false} />
       </LineChart>
     </ResponsiveContainer>
   );

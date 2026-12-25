@@ -1,6 +1,10 @@
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useLocation, useParams } from "wouter";
-import { Star, Play, ChevronLeft, ChevronDown, Bell, BellOff, Bookmark, Eye, CheckCircle, Film, Tv, Volume2, ExternalLink } from "lucide-react";
+import { Link, useParams } from "wouter";
+import { PageHead } from "@/components/page-head";
+import { AddToDay } from "@/components/add-to-day";
+import { filmPlan } from "@/components/command-palette";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Star, Play, ChevronDown, Bell, BellOff, Bookmark, Check, Film, Tv } from "lucide-react";
 import { justWatchUrl, showtimesUrl } from "@/lib/handoffs";
 import { WatchButton } from "@/components/watch-button";
 import { VerdictCard } from "@/components/verdict-card";
@@ -77,9 +81,9 @@ interface DetailData {
 interface RecItem extends MediaItem {}
 
 const STATUS_CONFIG = {
-  want: { icon: Bookmark, label: "Watchlist", color: "#1098ad" },
-  watching: { icon: Eye, label: "Watching", color: "#f08c00" },
-  watched: { icon: CheckCircle, label: "Watched", color: "#2f9e44" },
+  want: { icon: Bookmark, label: "Watchlist" },
+  watching: { icon: Play, label: "Watching" },
+  watched: { icon: Check, label: "Watched" },
 };
 
 function RatingStars({
@@ -99,22 +103,22 @@ function RatingStars({
           onMouseEnter={() => setHover(n)}
           onMouseLeave={() => setHover(null)}
           onClick={() => onRate(n)}
-          className="mdp-star"
-          style={{ color: n <= display ? "#ffd36b" : "rgba(255,255,255,0.18)" }}
+          className={`mdp-star${n <= display ? " lit" : ""}`}
+          aria-label={`Rate ${n} out of 10`}
         >
-          ★
+          <Star size={20} strokeWidth={1.5} fill={n <= display ? "currentColor" : "none"} aria-hidden />
         </button>
       ))}
-      {current ? <span className="mdp-rating-val">{current}/10</span> : null}
+      {current ? <span className="mdp-rating-val">{current} of 10</span> : null}
     </div>
   );
 }
 
-function RecCard({ item, onClick }: { item: RecItem; onClick: () => void }) {
+function RecCard({ item }: { item: RecItem }) {
   return (
-    <button className="mdp-rec-card" onClick={onClick}>
+    <Link className="mdp-rec-card" href={`/films/${item.media_type}/${item.tmdb_id}`}>
       {item.poster_path ? (
-        <img src={`${IMG_BASE}${item.poster_path}`} alt={item.title} className="mdp-rec-img" />
+        <img src={`${IMG_BASE}${item.poster_path}`} alt="" className="mdp-rec-img" />
       ) : (
         <div className="mdp-rec-img mdp-rec-placeholder">
           {item.media_type === "tv" ? <Tv size={20} /> : <Film size={20} />}
@@ -122,9 +126,9 @@ function RecCard({ item, onClick }: { item: RecItem; onClick: () => void }) {
       )}
       <p className="mdp-rec-title">{item.title}</p>
       {item.vote_average ? (
-        <p className="mdp-rec-score">★ {item.vote_average.toFixed(1)}</p>
+        <p className="mdp-rec-score">{item.vote_average.toFixed(1)}</p>
       ) : null}
-    </button>
+    </Link>
   );
 }
 
@@ -162,7 +166,6 @@ function WhereToWatch({ watch }: { watch: WatchInfo }) {
 
 export default function MediaDetailPage() {
   const params = useParams<{ type: string; id: string }>();
-  const [, nav] = useLocation();
   const { user } = useAuth();
   const {
     tracked, setStatus, saveRating,
@@ -276,6 +279,7 @@ export default function MediaDetailPage() {
 
   return (
     <div className="mdp-root">
+      <PageHead back={{ label: "Films and TV", href: "/films" }} />
       {/* ── HERO ── */}
       <div className="mdp-hero">
         {backdropUrl ? (
@@ -287,12 +291,6 @@ export default function MediaDetailPage() {
         )}
         <div className="mdp-hero-gradient" />
 
-        {/* Back button */}
-        <button aria-label="Back" className="mdp-back" onClick={() => nav("/films")}>
-          <ChevronLeft size={20} />
-          Entertainment
-        </button>
-
         {/* Hero content pinned to bottom */}
         <div className="mdp-hero-content">
           {posterUrl && (
@@ -300,7 +298,7 @@ export default function MediaDetailPage() {
           )}
           <div className="mdp-hero-meta">
             {loading ? (
-              <div className="mdp-shimmer" style={{ width: 220, height: 36, borderRadius: 8 }} />
+              <div className="mdp-shimmer" style={{ width: 220, height: 36 }} />
             ) : (
               <h1 className="mdp-title">{detail?.title}</h1>
             )}
@@ -312,17 +310,13 @@ export default function MediaDetailPage() {
               )}
               {detail?.vote_average && detail.vote_average > 0 && (
                 <span className="mdp-vote">
-                  <Star size={13} fill="#ffd36b" color="#ffd36b" />
+                  <Star size={14} strokeWidth={1.5} aria-hidden />
                   {detail.vote_average.toFixed(1)}
                 </span>
               )}
             </div>
             {!!detail?.genres?.length && (
-              <div className="mdp-genres">
-                {detail.genres.slice(0, 4).map(g => (
-                  <span key={g} className="mdp-genre-chip">{g}</span>
-                ))}
-              </div>
+              <p className="mdp-genres">{detail.genres.slice(0, 4).join(", ")}</p>
             )}
           </div>
         </div>
@@ -333,11 +327,12 @@ export default function MediaDetailPage() {
 
         {/* Tagline */}
         {detail?.tagline && (
-          <p className="mdp-tagline">"{detail.tagline}"</p>
+          <p className="mdp-tagline">{detail.tagline}</p>
         )}
 
         {/* Track + Trailer row */}
         <div className="mdp-actions">
+          {detail && <AddToDay item={filmPlan(fakeItem, mediaType === "movie" ? detail.runtime : 60)} />}
           <div className="mdp-status-row">
             {(["want", "watching", "watched"] as const).map(s => {
               const cfg = STATUS_CONFIG[s];
@@ -347,14 +342,10 @@ export default function MediaDetailPage() {
                 <button
                   key={s}
                   className="mdp-status-btn"
-                  style={{
-                    background: active ? cfg.color : "rgba(255,255,255,0.07)",
-                    color: active ? "#fff" : "rgba(255,255,255,0.55)",
-                    borderColor: active ? cfg.color : "rgba(255,255,255,0.1)",
-                  }}
+                  aria-pressed={active}
                   onClick={() => handleStatus(s)}
                 >
-                  <Icon size={14} />
+                  <Icon size={16} strokeWidth={1.5} aria-hidden />
                   {cfg.label}
                 </button>
               );
@@ -363,10 +354,10 @@ export default function MediaDetailPage() {
 
           {detail?.trailer && (
             <button
-              className="mdp-trailer-btn"
+              className="btn"
               onClick={() => setShowTrailer(true)}
             >
-              <Play size={14} fill="white" />
+              <Play size={16} strokeWidth={1.5} aria-hidden />
               Trailer
             </button>
           )}
@@ -378,7 +369,7 @@ export default function MediaDetailPage() {
         {(tracked_item?.status === "watched" || tracked_item?.rating) && (
           <div className="mdp-section">
             {panelAsk && (
-              <div className="vd-panel" style={{ marginBottom: 16 }}>
+              <div className="vd-panel">
                 <VerdictCard
                   question={panelAsk}
                   compact={false}
@@ -388,7 +379,7 @@ export default function MediaDetailPage() {
                 />
               </div>
             )}
-            <div className="mdp-section-label">Your rating</div>
+            <h2 className="mdp-section-label">Your rating</h2>
             <RatingStars current={tracked_item?.rating} onRate={handleRating} />
           </div>
         )}
@@ -396,12 +387,12 @@ export default function MediaDetailPage() {
         {/* Overview */}
         {loading && !detail && (
           <div className="mdp-section">
-            <div className="mdp-shimmer" style={{ width: "100%", height: 80, borderRadius: 10 }} />
+            <div className="mdp-shimmer" style={{ width: "100%", height: 80 }} />
           </div>
         )}
         {detail?.overview && (
           <div className="mdp-section">
-            <div className="mdp-section-label">Synopsis</div>
+            <h2 className="mdp-section-label">About</h2>
             <p className="mdp-overview">{detail.overview}</p>
           </div>
         )}
@@ -413,9 +404,9 @@ export default function MediaDetailPage() {
         {detail && (
           <div className="ho-row">
             {mediaType === "movie" && (
-              <a className="ho-btn" href={showtimesUrl(detail.title)} target="_blank" rel="noopener noreferrer">Find showtimes <ExternalLink size={11} /></a>
+              <a className="btn" href={showtimesUrl(detail.title)} target="_blank" rel="noopener noreferrer">Find showtimes</a>
             )}
-            <a className="ho-btn" href={justWatchUrl(detail.title)} target="_blank" rel="noopener noreferrer">Where to stream <ExternalLink size={11} /></a>
+            <a className="btn" href={justWatchUrl(detail.title)} target="_blank" rel="noopener noreferrer">Where to stream</a>
           </div>
         )}
 
@@ -423,9 +414,9 @@ export default function MediaDetailPage() {
         {mediaType === "tv" && detail?.next_episode_to_air && (
           <div className="mdp-next-ep">
             <div className="mdp-next-ep-left">
-              <span className="mdp-next-ep-tag">Up next</span>
+              <span className="mdp-next-ep-tag">Next episode</span>
               <span className="mdp-next-ep-title">
-                S{detail.next_episode_to_air.season_number}E{detail.next_episode_to_air.episode_number} · {detail.next_episode_to_air.name}
+                Season {detail.next_episode_to_air.season_number}, episode {detail.next_episode_to_air.episode_number}: {detail.next_episode_to_air.name}
               </span>
               <span className="mdp-next-ep-date">{detail.next_episode_to_air.air_date}</span>
               {/* Table Watch (roadmap #8) — surfaces the episode on the hub too. */}
@@ -434,11 +425,11 @@ export default function MediaDetailPage() {
               </div>
             </div>
             <button
-              className="mdp-notify-btn"
+              className="btn"
               onClick={toggleNotify}
-              style={{ color: notifyEpisodes ? "#ffd36b" : "rgba(255,255,255,0.4)" }}
+              aria-pressed={notifyEpisodes}
             >
-              {notifyEpisodes ? <Bell size={18} fill="#ffd36b" /> : <BellOff size={18} />}
+              {notifyEpisodes ? <Bell size={16} strokeWidth={1.5} aria-hidden /> : <BellOff size={16} strokeWidth={1.5} aria-hidden />}
               <span>{notifyEpisodes ? "Notifying" : "Notify me"}</span>
             </button>
           </div>
@@ -447,7 +438,7 @@ export default function MediaDetailPage() {
         {/* Cast */}
         {detail?.cast && detail.cast.length > 0 && (
           <div className="mdp-section">
-            <div className="mdp-section-label">Cast</div>
+            <h2 className="mdp-section-label">Cast</h2>
             <div className="mdp-cast-scroll">
               {detail.cast.slice(0, 15).map(c => (
                 <div key={c.id} className="mdp-cast-card">
@@ -468,13 +459,14 @@ export default function MediaDetailPage() {
 
         {/* Notes */}
         <div className="mdp-section">
-          <div className="mdp-section-label" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <h2 className="mdp-section-label">
             Your notes
-            {notesSaved && <span style={{ fontSize: 11, color: "#2f9e44", fontWeight: 500 }}>Saved ✓</span>}
-          </div>
+            {notesSaved && <small role="status">Saved</small>}
+          </h2>
           <textarea
             className="mdp-notes"
-            placeholder="Thoughts, quotes, who you watched with…"
+            aria-label="Your notes"
+            placeholder="Thoughts, quotes, who you watched with"
             value={notes}
             onChange={e => handleNotes(e.target.value)}
             rows={3}
@@ -485,11 +477,11 @@ export default function MediaDetailPage() {
         {mediaType === "tv" && !detail?.next_episode_to_air && tracked_item?.status === "watching" && (
           <div className="mdp-section">
             <button
-              className="mdp-notify-standalone"
+              className="btn"
               onClick={toggleNotify}
-              style={{ borderColor: notifyEpisodes ? "#ffd36b" : "rgba(255,255,255,0.1)", color: notifyEpisodes ? "#ffd36b" : "rgba(255,255,255,0.5)" }}
+              aria-pressed={notifyEpisodes}
             >
-              {notifyEpisodes ? <Bell size={16} fill="#ffd36b" /> : <BellOff size={16} />}
+              {notifyEpisodes ? <Bell size={16} strokeWidth={1.5} aria-hidden /> : <BellOff size={16} strokeWidth={1.5} aria-hidden />}
               {notifyEpisodes ? "Episode notifications on" : "Get notified when new episodes air"}
             </button>
           </div>
@@ -498,37 +490,35 @@ export default function MediaDetailPage() {
         {/* Recommendations */}
         {recs.length > 0 && (
           <div className="mdp-section">
-            <div className="mdp-section-label">More like this</div>
+            <h2 className="mdp-section-label">More like this</h2>
             <div className="mdp-recs-scroll">
               {recs.slice(0, 12).map(rec => (
                 <RecCard
                   key={`${rec.media_type}:${rec.tmdb_id}`}
                   item={rec}
-                  onClick={() => nav(`/films/${rec.media_type}/${rec.tmdb_id}`)}
                 />
               ))}
             </div>
           </div>
         )}
 
-        <div style={{ height: 40 }} />
       </div>
 
       {/* Trailer modal */}
-      {showTrailer && detail?.trailer && (
-        <div className="mdp-trailer-overlay" onClick={() => setShowTrailer(false)}>
-          <div className="mdp-trailer-modal" onClick={e => e.stopPropagation()}>
-            <button className="mdp-trailer-close" onClick={() => setShowTrailer(false)}>✕</button>
+      <Dialog open={showTrailer} onOpenChange={setShowTrailer}>
+        <DialogContent className="mdp-trailer" aria-describedby={undefined}>
+          <DialogTitle className="mdp-trailer-title">{detail?.title} trailer</DialogTitle>
+          {detail?.trailer && (
             <iframe
               src={`https://www.youtube.com/embed/${detail.trailer.key}?autoplay=1`}
-              title="Trailer"
+              title={`${detail.title} trailer`}
               allow="autoplay; encrypted-media"
               allowFullScreen
               className="mdp-trailer-iframe"
             />
-          </div>
-        </div>
-      )}
+          )}
+        </DialogContent>
+      </Dialog>
 
       {suggestionSheet}
     </div>

@@ -1,72 +1,56 @@
-// The "Tonight" card — the hub's living centrepiece. Renders a time- and
-// weather-aware plan (place → table → film) composed by lib/tonight.ts.
-// Renders nothing until data is ready so the hub never shows a skeleton.
-import { useLocation } from "wouter";
+// Suggestions for right now: a time- and weather-aware trio composed by
+// lib/tonight.ts, each one press away from the plan.
+import { Link } from "wouter";
+import { CalendarPlus, Check } from "lucide-react";
 import "./tonight.css";
+import { KindIcon } from "@/components/kind";
 import { useTonight } from "@/hooks/use-tonight";
+import type { DayKind, NewDayItem } from "@/lib/day";
 import type { TonightPick } from "@/lib/tonight";
 
-const KIND_STYLE: Record<TonightPick["kind"], { c1: string; c2: string; label: string }> = {
-  place: { c1: "#14b8a6", c2: "#06b6d4", label: "Step out" },
-  dining: { c1: "#f59e0b", c2: "#ef4444", label: "Then dinner" },
-  film: { c1: "#8b5cf6", c2: "#ec4899", label: "End on" },
-};
+const KIND: Record<TonightPick["kind"], DayKind> = { place: "place", dining: "table", film: "film" };
+const LENGTH: Record<DayKind, number> = { place: 90, table: 120, film: 120, own: 60 };
 
-function KindIcon({ kind }: { kind: TonightPick["kind"] }) {
-  const base = {
-    fill: "none", stroke: "currentColor", strokeWidth: "1.6",
-    strokeLinecap: "round" as const, strokeLinejoin: "round" as const,
-    viewBox: "0 0 24 24", width: 16, height: 16,
-  };
-  if (kind === "place") return <svg {...base}><path d="M12 21s6.5-5.8 6.5-10.5A6.5 6.5 0 0 0 5.5 10.5C5.5 15.2 12 21 12 21Z"/><circle cx="12" cy="10.3" r="2.4"/></svg>;
-  if (kind === "dining") return <svg {...base}><path d="M7 3v5M11 3v5"/><path d="M9 8v13"/><path d="M7 8c0 1.1.7 1.6 2 1.6s2-.5 2-1.6"/><path d="M16 3c-1.6 1.6-1.6 6.4 0 8v10"/></svg>;
-  return <svg {...base}><rect x="3" y="8.5" width="18" height="12" rx="2"/><path d="M3.4 8.5 6 4.2l3.2 2.1L11.4 4l3.2 2.1L17.8 4l2.8 4.5"/></svg>;
-}
-
-export function TonightCard() {
-  const [, nav] = useLocation();
+export function TonightCard({ onAdd, planned }: {
+  onAdd: (items: NewDayItem | NewDayItem[]) => void;
+  planned: Set<string | undefined>;
+}) {
   const { plan, ready } = useTonight();
-
   if (!ready || !plan || plan.picks.length === 0) return null;
 
+  const rows = plan.picks.map((p) => {
+    const kind = KIND[p.kind];
+    return { reason: p.reason, item: { kind, title: p.title, sub: p.sub.replaceAll(" · ", ", "), href: p.href, dur: LENGTH[kind] } satisfies NewDayItem };
+  });
+  const left = rows.filter((r) => !planned.has(r.item.href));
+
   return (
-    <section className="tonight-card" aria-label="Composed for you right now">
+    <section>
       <div className="tn-head">
         <div>
-          <div className="tn-eyebrow">{plan.eyebrow}, composed for you</div>
-          <h2 className="tn-greeting">{plan.greeting}</h2>
-          <p className="tn-context">{plan.context}</p>
+          <h2 className="h2">Suggested for {plan.eyebrow.replace(/^This /, "this ").replace(/^Tonight/, "tonight")}</h2>
+          <p className="quiet">{plan.context.replace(" · ", ", ")}</p>
         </div>
+        {left.length > 1 && <button className="btn" onClick={() => onAdd(left.map((r) => r.item))}>Add all {left.length}</button>}
       </div>
-
-      <div className="tn-picks">
-        {plan.picks.map((p, i) => {
-          const st = KIND_STYLE[p.kind];
+      <ul className="tn-picks">
+        {rows.map(({ item, reason }) => {
+          const on = planned.has(item.href);
           return (
-            <button
-              key={`${p.kind}-${p.href}`}
-              className="tn-pick"
-              onClick={() => nav(p.href)}
-              aria-label={`${st.label}: ${p.title} — ${p.reason}`}
-            >
-              <span
-                className="tn-medallion"
-                style={{ background: `linear-gradient(135deg, ${st.c1}, ${st.c2})` }}
-                aria-hidden
-              >
-                <KindIcon kind={p.kind} />
-              </span>
-              <span className="tn-body">
-                <span className="tn-step">{i + 1} · {st.label}</span>
-                <span className="tn-title">{p.title}</span>
-                <span className="tn-sub">{p.sub}</span>
-                <span className="tn-reason">{p.reason}</span>
-              </span>
-              <span className="tn-go" aria-hidden>→</span>
-            </button>
+            <li key={item.href}>
+              <KindIcon kind={item.kind} size={18} />
+              <div>
+                <Link href={item.href}>{item.title}</Link>
+                <span>{item.sub}</span>
+                <p>{reason.replaceAll(" · ", ", ")}</p>
+              </div>
+              <button className="btn" disabled={on} onClick={() => onAdd(item)} aria-label={on ? `${item.title} is in the plan` : `Add ${item.title} to today`}>
+                {on ? <Check size={16} strokeWidth={1.5} aria-hidden /> : <CalendarPlus size={16} strokeWidth={1.5} aria-hidden />} {on ? "Added" : "Add"}
+              </button>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </section>
   );
 }

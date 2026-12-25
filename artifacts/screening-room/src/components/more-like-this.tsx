@@ -6,9 +6,9 @@
 // Escape, or the backdrop — this is a delight, not a toll gate.
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { X, Plus, Check, Star } from "lucide-react";
+import { X, Plus, Check } from "lucide-react";
 import "./more-like-this.css";
-import { IMG_BASE, IMG_POSTER, IMG_POSTER_LG, colorFor } from "@/types";
+import { IMG_BASE, IMG_POSTER, IMG_POSTER_LG } from "@/types";
 import type { MediaItem } from "@/types";
 import { suggestHeading, type Recommendation, type TrackStatus } from "@/lib/recommend";
 
@@ -69,12 +69,10 @@ export function MoreLikeThis({ seed, status, recs, onAdd, onClose }: Props) {
           ) : (
             <span
               className="mlt-seed-poster mlt-seed-fallback"
-              style={{ background: `linear-gradient(145deg, ${colorFor(seed.genres?.[0] || "")[0]}, ${colorFor(seed.genres?.[0] || "")[1]})` }}
               aria-hidden
             />
           )}
           <div className="mlt-head-text">
-            <div className="mlt-eyebrow">You might also like</div>
             <h2 className="mlt-title">{suggestHeading(seed, status)}</h2>
           </div>
           <button ref={closeRef} className="mlt-close" onClick={onClose} aria-label="Close suggestions">
@@ -83,15 +81,13 @@ export function MoreLikeThis({ seed, status, recs, onAdd, onClose }: Props) {
         </header>
 
         <ul className="mlt-grid">
-          {recs.map((r, i) => {
+          {recs.map((r) => {
             const item = r.item;
             const isAdded = !!added[item.tmdb_id];
-            const [c1, c2] = colorFor(item.genres?.[0] || "");
             return (
               <li
                 key={`${item.media_type}:${item.tmdb_id}`}
                 className="mlt-card"
-                style={{ animationDelay: `${i * 70}ms` }}
               >
                 <button className="mlt-poster-btn" onClick={() => open(item)} aria-label={`Open ${item.title}`}>
                   {item.poster_path ? (
@@ -104,19 +100,19 @@ export function MoreLikeThis({ seed, status, recs, onAdd, onClose }: Props) {
                       loading="lazy"
                     />
                   ) : (
-                    <span className="mlt-poster mlt-poster-fallback" style={{ background: `linear-gradient(145deg, ${c1}, ${c2})` }}>
+                    <span className="mlt-poster mlt-poster-fallback">
                       {item.title.slice(0, 1)}
                     </span>
                   )}
                   {item.vote_average ? (
-                    <span className="mlt-score"><Star size={9} fill="currentColor" /> {item.vote_average.toFixed(1)}</span>
+                    <span className="mlt-score">{item.vote_average.toFixed(1)}</span>
                   ) : null}
                 </button>
 
                 <div className="mlt-meta">
                   <button className="mlt-name" onClick={() => open(item)}>{item.title}</button>
                   <div className="mlt-sub">
-                    {[item.media_type === "tv" ? "Series" : "Film", item.year ?? undefined].filter(Boolean).join(" · ")}
+                    {[item.media_type === "tv" ? "Series" : "Film", item.year ?? undefined].filter(Boolean).join(", ")}
                   </div>
                   <p className="mlt-reason">{r.reason}</p>
                 </div>

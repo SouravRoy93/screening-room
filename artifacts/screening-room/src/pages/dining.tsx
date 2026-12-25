@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import { useLocation } from "wouter";
-import { ArrowLeft, Search, UtensilsCrossed, ChevronDown, Star, Heart, CalendarCheck, Check, MapPin } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { PageHead } from "@/components/page-head";
+import { UtensilsCrossed, Bookmark, CalendarCheck, Check } from "lucide-react";
 import { useDining } from "@/hooks/use-catalog";
 import { useAuth } from "@/hooks/use-auth";
 import { pushSave, hydrateDining, migrateDiningLocal } from "@/lib/cloud-saves";
@@ -39,17 +40,10 @@ async function fetchThumbnail(id: number, name: string, neighborhood: string, bo
   return p;
 }
 
-const ROPE: Record<number, { label: string; cls: string }> = {
-  0: { label: "WALK-IN", cls: "r0" },
-  1: { label: "WALK-IN", cls: "r0" },
-  2: { label: "EASY", cls: "r2" },
-  3: { label: "PLAN AHEAD", cls: "r3" },
-  4: { label: "HARD TO GET", cls: "r4" },
-  5: { label: "NEAR IMPOSSIBLE", cls: "r5" },
-};
+const ROPE = ["Walk-in", "Walk-in", "Easy to book", "Plan ahead", "Hard to get", "Near impossible"];
 const priceStr = (p: number) => "$".repeat(Math.max(1, Math.min(4, p)));
 
-function DiningCard({ r, onClick, onFlags }: { r: DiningItem; onClick: () => void; onFlags?: () => void }) {
+function DiningCard({ r, onFlags }: { r: DiningItem; onFlags?: () => void }) {
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoLoaded, setPhotoLoaded] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -79,8 +73,7 @@ function DiningCard({ r, onClick, onFlags }: { r: DiningItem; onClick: () => voi
     return () => obs.disconnect();
   }, [r.id, r.name, r.neighborhood, r.borough]);
 
-  const toggle = (type: "saved" | "booked" | "visited", e: React.MouseEvent) => {
-    e.stopPropagation();
+  const toggle = (type: "saved" | "booked" | "visited") => {
     const key = `sr_dining_${type === "saved" ? "saved" : type === "booked" ? "booked" : "visited"}_${r.id}`;
     const next = { saved, booked, visited };
     if (type === "saved") { next.saved = !saved; setSaved(next.saved); localStorage.setItem(key, next.saved ? "1" : "0"); }
@@ -91,43 +84,28 @@ function DiningCard({ r, onClick, onFlags }: { r: DiningItem; onClick: () => voi
     onFlags?.();   // mirror to cloud when signed in
   };
 
-  const diff = r.rope !== undefined ? ROPE[r.rope] : null;
-
   return (
-    <div ref={ref} className="dc-card" onClick={onClick}>
-      {/* Photo */}
-      <div className="dc-photo">
-        {photo ? (
-          <img src={photo} alt={r.name} className={`dc-photo-img${photoLoaded ? " loaded" : ""}`} onLoad={() => setPhotoLoaded(true)} />
-        ) : (
-          <div className="dc-photo-placeholder"><UtensilsCrossed size={24} color="rgba(255,255,255,0.1)" /></div>
-        )}
-        <div className="dc-photo-gradient" />
-        {diff && <div className={`dc-rope-badge ${diff.cls}`}>{diff.label}</div>}
-        {r.recognition && <div className="dc-recog">{r.recognition}</div>}
-      </div>
-
-      {/* Body */}
-      <div className="dc-body">
-        {(r.neighborhood || r.city) && (
-          <div className="dc-area">{[r.neighborhood, r.city].filter(Boolean).join(" · ")}</div>
-        )}
-        <h3 className="dc-name">{r.name}</h3>
-        <p className="dc-meta">{r.cuisine}{` · ${priceStr(r.price)}`}</p>
-
-        {r.format && <div className="dc-format-chip">{r.format.toUpperCase()}</div>}
-
-        {r.occasion && r.occasion.length > 0 && (
-          <div className="dc-occasions">
-            {r.occasion.slice(0, 2).map(occ => <span key={occ} className="dc-occ-chip">{occ}</span>)}
-          </div>
-        )}
-
-        <div className="dc-btns" onClick={e => e.stopPropagation()}>
-          <button className={`dc-btn${saved ? " on" : ""}`} onClick={e => toggle("saved", e)} aria-label="Want to go"><Heart size={14} /><span>Want</span></button>
-          <button className={`dc-btn${booked ? " on" : ""}`} onClick={e => toggle("booked", e)} aria-label="Booked"><CalendarCheck size={14} /><span>Booked</span></button>
-          <button className={`dc-btn${visited ? " on2" : ""}`} onClick={e => toggle("visited", e)} aria-label="Been"><Check size={14} /><span>Been</span></button>
+    <div ref={ref} className="dc-card">
+      <Link href={`/dining/${r.id}`} className="card-link">
+        <div className="dc-photo">
+          {photo ? (
+            <img src={photo} alt="" className={`dc-photo-img${photoLoaded ? " loaded" : ""}`} onLoad={() => setPhotoLoaded(true)} />
+          ) : (
+            <div className="dc-photo-placeholder"><UtensilsCrossed size={24} strokeWidth={1.5} aria-hidden /></div>
+          )}
         </div>
+        <h3 className="dc-name">{r.name}</h3>
+        <p className="dc-meta"><span>{r.cuisine}</span><span>{priceStr(r.price)}</span></p>
+        <p className="dc-area">{[r.neighborhood, r.city].filter(Boolean).join(", ")}</p>
+        {r.recognition && <p className="dc-recog">{r.recognition}</p>}
+        {r.rope !== undefined && <p className={`dc-rope${r.rope >= 4 ? " hard" : ""}`}>{ROPE[r.rope]}</p>}
+      </Link>
+      <div className="statusrow">
+        {([["saved", "Want to go", Bookmark, saved], ["booked", "Booked", CalendarCheck, booked], ["visited", "Been", Check, visited]] as const).map(([type, label, Icon, on]) => (
+          <button key={type} className={on ? "on" : ""} onClick={() => toggle(type)} title={label} aria-label={`${label}: ${r.name}`} aria-pressed={on}>
+            <Icon size={16} strokeWidth={1.5} aria-hidden />
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -144,13 +122,14 @@ function DiningMap({ items }: { items: DiningItem[] }) {
     if (!L || !ref.current) return;
     if (!mapRef.current) {
       mapRef.current = L.map(ref.current, { center: [40.7128, -74.006], zoom: 12, scrollWheelZoom: false });
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { subdomains: "abcd", maxZoom: 20, attribution: "\u00a9 CARTO" }).addTo(mapRef.current);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(mapRef.current);
       setTimeout(() => mapRef.current.invalidateSize(), 80);
     }
     const map = mapRef.current;
     (map._pins || []).forEach((m: any) => map.removeLayer(m));
     map._pins = [];
-    const PAL = ["#ec4899", "#f59e0b", "#8b5cf6", "#10b981", "#3b82f6", "#ef4444", "#14b8a6"];
+    const css = getComputedStyle(document.documentElement);
+    const pin = { radius: 7, color: css.getPropertyValue("--bg").trim(), weight: 2, fillColor: css.getPropertyValue("--lamp").trim(), fillOpacity: 1 };
     const cap = items.slice(0, 60);
     const latlngs: [number, number][] = [];
     let alive = true, i = 0;
@@ -162,8 +141,8 @@ function DiningMap({ items }: { items: DiningItem[] }) {
           const r = await fetch(`${API_BASE}/places/geocode?q=${q}`);
           const j = await r.json();
           if (alive && j.lat && j.lng) {
-            const m = L.circleMarker([j.lat, j.lng], { radius: 8, color: "#fff", weight: 2, fillColor: PAL[idx % PAL.length], fillOpacity: 0.95 }).addTo(map);
-            m.bindPopup(`<b>${d.name}</b><br/><small>${d.cuisine || ""} \u00b7 ${d.neighborhood || d.city || ""}</small>`);
+            const m = L.circleMarker([j.lat, j.lng], pin).addTo(map);
+            m.bindPopup(`<b>${d.name}</b><br/><small>${[d.cuisine, d.neighborhood || d.city].filter(Boolean).join(", ")}</small>`);
             map._pins.push(m); latlngs.push([j.lat, j.lng]);
             if (latlngs.length === 1) map.setView([j.lat, j.lng], 12);
           }
@@ -348,28 +327,27 @@ export default function Dining() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-30 px-4 py-3 flex items-center gap-3"
-        style={{ background: "rgba(8,8,13,0.9)", backdropFilter: "blur(12px)", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
-        <button aria-label="Back" onClick={() => nav("/")} className="text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="w-5 h-5" />
-        </button>
-        <UtensilsCrossed className="w-4 h-4" style={{ color: "rgba(255,255,255,0.5)" }} />
-        <h1 className="text-lg font-bold tracking-wide" style={{ fontFamily: "'Oswald', sans-serif" }}>DINING</h1>
-        <span className="dc-city-badge">{cityFilter === "All cities" ? "USA" : cityFilter.toUpperCase()}</span>
-      </header>
+    <div>
+      <PageHead title="Dining">
+        <div className="tabs">
+          {([["trending", "Best known"], ["all", "All"], ["nearby", "Near me"], ["mine", "My tables"]] as const).map(([t, label]) => (
+            <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
+              {label}{t === "mine" && mineCount > 0 && <small>{mineCount}</small>}
+            </button>
+          ))}
+        </div>
+      </PageHead>
 
-      <div className="max-w-screen-xl mx-auto px-4 py-5">
+      <div className="page">
         {/* Filter — two rows */}
         <div className="dc-filter-row">
           {/* Row 1: Search with autocomplete dropdown */}
           <div className="dc-search-row" ref={searchWrapRef}>
             <div className="dc-search-wrap">
-              <Search className="dc-search-icon" size={14} />
               <input
-                type="text"
-                placeholder="Search NYC restaurants..."
+                type="search"
+                aria-label="Search restaurants"
+                placeholder="Search by name, cuisine or neighborhood"
                 value={q}
                 onChange={e => setQ(e.target.value)}
                 onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
@@ -383,15 +361,14 @@ export default function Dining() {
                   <button key={s.place_id} className="dc-suggestion" onMouseDown={() => handleSuggestionClick(s)}>
                     <div className="dc-sug-photo">
                       {s.photo_url
-                        ? <img src={s.photo_url} alt={s.name} />
+                        ? <img src={s.photo_url} alt="" />
                         : <div className="dc-sug-photo-placeholder">{s.name[0]}</div>
                       }
                     </div>
                     <div className="dc-sug-info">
                       <span className="dc-sug-name">{s.name}</span>
                       <span className="dc-sug-meta">
-                        {s.rating && <><Star size={10} fill="#ffd36b" color="#ffd36b" style={{ display: "inline", marginRight: 2 }} />{s.rating.toFixed(1)} · </>}
-                        {s.address || s.neighborhood || "NYC Restaurant"}
+                        {[s.rating?.toFixed(1), s.address || s.neighborhood || "Restaurant"].filter(Boolean).join(", ")}
                       </span>
                     </div>
                   </button>
@@ -402,68 +379,50 @@ export default function Dining() {
 
           {/* Row 2: Tabs + dropdowns */}
           <div className="dc-controls-row">
-            <div className="dc-tabs">
-              <button className={`dc-tab${tab === "trending" ? " on" : ""}`} onClick={() => setTab("trending")}>🔥 Trending</button>
-              <button className={`dc-tab${tab === "all" ? " on" : ""}`} onClick={() => setTab("all")}>All</button>
-              <button className={`dc-tab${tab === "nearby" ? " on" : ""}`} onClick={() => setTab("nearby")}>📍 Near Me</button>
-              <button className={`dc-tab${tab === "mine" ? " on" : ""}`} onClick={() => setTab("mine")}>♥ My tables{mineCount > 0 ? ` (${mineCount})` : ""}</button>
+            <div className="seg">
+              <button aria-pressed={!mapView} onClick={() => setMapView(false)}>List</button>
+              <button aria-pressed={mapView} onClick={() => setMapView(true)}>Map</button>
             </div>
-            <div className="dc-viewseg">
-              <button className={!mapView ? "on" : ""} onClick={() => setMapView(false)}>List</button>
-              <button className={mapView ? "on" : ""} onClick={() => setMapView(true)}><MapPin size={12} /> Map</button>
-            </div>
+            {tab !== "mine" && shown.length > 0 && (
+              <ChooseForMe
+                noun="table"
+                verb="See this table"
+                pick={ex => chooseDining({
+                  candidates: shown,
+                  all: dining,
+                  history: [
+                    ...[...myFlags.saved].map(id => ({ diningId: id, status: "want" as const })),
+                    ...[...myFlags.booked].map(id => ({ diningId: id, status: "booked" as const })),
+                    ...[...myFlags.visited].map(id => ({ diningId: id, status: "visited" as const })),
+                  ],
+                  now: new Date(),
+                  exclude: ex,
+                })}
+              />
+            )}
             <div className="dc-dropdowns">
-              <div className="dc-select-wrap">
-                <select className="dc-select" value={cityFilter} onChange={e => setCityFilter(e.target.value)}>
+                <select aria-label="City" className="dc-select" value={cityFilter} onChange={e => setCityFilter(e.target.value)}>
                   {cities.map(c => <option key={c}>{c}</option>)}
                 </select>
-                <ChevronDown size={12} className="dc-select-chevron" />
-              </div>
-              <div className="dc-select-wrap">
-                <select className="dc-select" value={cuisineFilter} onChange={e => setCuisineFilter(e.target.value)}>
+                <select aria-label="Cuisine" className="dc-select" value={cuisineFilter} onChange={e => setCuisineFilter(e.target.value)}>
                   {cuisines.map(c => <option key={c}>{c}</option>)}
                 </select>
-                <ChevronDown size={12} className="dc-select-chevron" />
-              </div>
-              <div className="dc-select-wrap">
-                <select className="dc-select" value={occasionFilter} onChange={e => setOccasionFilter(e.target.value)}>
+                <select aria-label="Occasion" className="dc-select" value={occasionFilter} onChange={e => setOccasionFilter(e.target.value)}>
                   {OCCASIONS.map(o => <option key={o}>{o}</option>)}
                 </select>
-                <ChevronDown size={12} className="dc-select-chevron" />
-              </div>
-              <div className="dc-select-wrap">
-                <select className="dc-select" value={diffFilter} onChange={e => setDiffFilter(e.target.value)}>
+                <select aria-label="How hard to book" className="dc-select" value={diffFilter} onChange={e => setDiffFilter(e.target.value)}>
                   {DIFFICULTIES.map(d => <option key={d}>{d}</option>)}
                 </select>
-                <ChevronDown size={12} className="dc-select-chevron" />
-              </div>
             </div>
           </div>
         </div>
 
-        {tab !== "mine" && shown.length > 0 && (
-          <ChooseForMe
-            noun="table"
-            verb="Take me there"
-            pick={ex => chooseDining({
-              candidates: shown,
-              all: dining,
-              history: [
-                ...[...myFlags.saved].map(id => ({ diningId: id, status: "want" as const })),
-                ...[...myFlags.booked].map(id => ({ diningId: id, status: "booked" as const })),
-                ...[...myFlags.visited].map(id => ({ diningId: id, status: "visited" as const })),
-              ],
-              now: new Date(),
-              exclude: ex,
-            })}
-          />
-        )}
-
         {tab === "mine" ? (
           mineCount === 0 ? (
-            <p className="text-center text-muted-foreground text-sm py-16">
-              Nothing here yet — tap ♥ Want, Booked, or Been on any table and it lands in your list.
-            </p>
+            <div className="empty">
+              <p>Mark a table as want to go, booked or been and it shows up here.</p>
+              <button className="btn" onClick={() => setTab("trending")}>Browse tables</button>
+            </div>
           ) : (
             <>
               {([["Want to go", mine.saved], ["Booked", mine.booked], ["Been", mine.visited]] as [string, DiningItem[]][])
@@ -472,7 +431,7 @@ export default function Dining() {
                   <section key={label}>
                     <h2 className="dc-mine-head">{label} <span>{items.length}</span></h2>
                     <div className="dc-grid">
-                      {items.map(r => <DiningCard key={`${r.id}-${savesVersion}`} r={r} onClick={() => nav(`/dining/${r.id}`)} onFlags={() => setSavesVersion(v => v + 1)} />)}
+                      {items.map(r => <DiningCard key={`${r.id}-${savesVersion}`} r={r} onFlags={() => setSavesVersion(v => v + 1)} />)}
                     </div>
                   </section>
                 ))}
@@ -483,25 +442,25 @@ export default function Dining() {
         ) : (
           <>
             {tab === "nearby" && !geo && (
-              <p className="text-center text-muted-foreground text-sm py-3">
-                {geoErr ? "Location unavailable — showing every table." : "Finding tables near you…"}
+              <p className="quiet" role="status" style={{ marginBottom: 16 }}>
+                {geoErr ? "Your location isn't available, so this is every table." : "Finding tables near you"}
               </p>
             )}
             {/* Grid — 5 columns */}
             <div className="dc-grid">
-              {shown.slice(0, visible).map(r => <DiningCard key={`${r.id}-${savesVersion}`} r={r} onClick={() => nav(`/dining/${r.id}`)} onFlags={() => setSavesVersion(v => v + 1)} />)}
+              {shown.slice(0, visible).map(r => <DiningCard key={`${r.id}-${savesVersion}`} r={r} onFlags={() => setSavesVersion(v => v + 1)} />)}
             </div>
 
             {shown.length > visible && (
               <div className="dc-viewmore-wrap">
-                <button className="dc-viewmore" onClick={() => setVisible(v => v + 30)}>
-                  VIEW MORE RESTAURANTS <ChevronDown size={14} />
+                <button className="btn" onClick={() => setVisible(v => v + 30)}>
+                  Show more
                 </button>
               </div>
             )}
 
             {shown.length === 0 && (
-              <p className="text-center text-muted-foreground text-sm py-16">No restaurants found.</p>
+              <div className="empty"><p>No tables match those filters.</p></div>
             )}
           </>
         )}

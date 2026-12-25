@@ -10,6 +10,7 @@
 --   get_public_profile pages/public-profile.tsx
 --   delete_my_account  pages/hub.tsx
 --   watches            hooks/use-watch.ts (roadmap #8)
+--   day_items          lib/day-store.ts
 --
 -- Apply in Supabase → SQL Editor. Idempotent: re-running is harmless.
 -- Migration name suggestion: screening_room_bootstrap
@@ -346,9 +347,51 @@ create trigger watches_touch
 
 
 -- ═════════════════════════════════════════════════════════════════════════════
+-- 8. day_items — day plans. See day_items.sql for why it looks like this.
+-- ═════════════════════════════════════════════════════════════════════════════
+
+create table if not exists public.day_items (
+  user_id     uuid        not null references auth.users(id) on delete cascade,
+  id          text        not null,
+  day         text        not null check (day ~ '^\d{4}-\d{2}-\d{2}$'),
+  item        jsonb       not null,
+  updated_at  timestamptz not null default now(),
+  primary key (user_id, id)
+);
+
+alter table public.day_items enable row level security;
+
+drop policy if exists "own day: select" on public.day_items;
+create policy "own day: select" on public.day_items
+  for select using (auth.uid() = user_id);
+
+drop policy if exists "own day: insert" on public.day_items;
+create policy "own day: insert" on public.day_items
+  for insert with check (auth.uid() = user_id);
+
+drop policy if exists "own day: update" on public.day_items;
+create policy "own day: update" on public.day_items
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "own day: delete" on public.day_items;
+create policy "own day: delete" on public.day_items
+  for delete using (auth.uid() = user_id);
+
+-- Signed-out requests must fail rather than read as "no plans": the app would
+-- take an empty answer to mean everything was deleted on another device.
+revoke all on public.day_items from anon;
+grant select, insert, update, delete on public.day_items to authenticated;
+
+drop trigger if exists day_items_touch on public.day_items;
+create trigger day_items_touch
+  before update on public.day_items
+  for each row execute function public.touch_updated_at();
+
+
+-- ═════════════════════════════════════════════════════════════════════════════
 -- Verify
 -- ═════════════════════════════════════════════════════════════════════════════
--- Expect four tables, each with rowsecurity = true and four policies, and
+-- Expect five tables, each with rowsecurity = true and four policies, and
 -- four functions (get_public_profile, delete_my_account, unsubscribe_weekly,
 -- touch_updated_at):
 --

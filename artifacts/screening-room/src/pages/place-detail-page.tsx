@@ -2,8 +2,11 @@ import { useState, useEffect } from "react";
 import { nextSaturday } from "@/lib/handoffs";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { WatchButton } from "@/components/watch-button";
-import { useLocation, useParams } from "wouter";
-import { ChevronLeft, CheckCircle, ExternalLink } from "lucide-react";
+import { useParams } from "wouter";
+import { Bookmark, Check, Star } from "lucide-react";
+import { PageHead } from "@/components/page-head";
+import { AddToDay } from "@/components/add-to-day";
+import { placePlan } from "@/components/command-palette";
 import { usePlaces } from "@/hooks/use-catalog";
 import { useAuth } from "@/hooks/use-auth";
 import { NearbyDining } from "@/components/nearby-dining";
@@ -27,8 +30,7 @@ function setLS(k: string, v: unknown) { try { localStorage.setItem(k, JSON.strin
 
 export default function PlaceDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const [, nav] = useLocation();
-  const { places } = usePlaces();
+  const { places, loading } = usePlaces();
   const { user } = useAuth();
 
   const place = places.find(p => String(p.id) === id);
@@ -77,78 +79,56 @@ export default function PlaceDetailPage() {
 
   if (!place) {
     return (
-      <div className="mdp-root" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh" }}>
-        <p style={{ color: "rgba(255,255,255,0.4)" }}>Place not found.</p>
+      <div>
+        <PageHead back={{ label: "Places", href: "/places" }} />
+        <div className="empty"><p role="status">{loading ? "Loading" : "We couldn't find that place."}</p></div>
       </div>
     );
   }
 
   return (
-    <div className="mdp-root">
+    <div>
+      <PageHead back={{ label: "Places", href: "/places" }} />
 
       {/* ── HERO ── */}
       <div className="mdp-hero">
         {heroImg ? (
-          <>
-            <img src={heroImg} alt="" className="mdp-backdrop mdp-backdrop-blur" aria-hidden="true" />
-            <img src={heroImg} alt={place.name} className="mdp-backdrop-full" />
-          </>
+          <img src={heroImg} alt="" className="mdp-backdrop" />
         ) : (
           <div className="mdp-backdrop-placeholder" />
         )}
         <div className="mdp-hero-gradient" />
 
-        <button aria-label="Back" className="mdp-back" onClick={() => nav("/places")}>
-          <ChevronLeft size={20} />
-          Places
-        </button>
-
         <div className="mdp-hero-content">
-          <div className="mdp-hero-meta" style={{ width: "100%" }}>
-            {place.area && (
-              <div className="pl-hero-area" style={{ marginBottom: 8 }}>{place.area}</div>
-            )}
+          <div className="mdp-hero-meta">
             <h1 className="mdp-title">{place.name}</h1>
-            {place.vibe && (
-              <p style={{ fontSize: 14, color: "rgba(255,255,255,0.6)", fontStyle: "italic", marginTop: 8, lineHeight: 1.5 }}>
-                {place.vibe}
-              </p>
-            )}
-            {place.badges?.length > 0 && (
-              <div className="mdp-genres" style={{ marginTop: 12 }}>
-                {place.badges.map((b: string) => (
-                  <span key={b} className="mdp-genre-chip">{b}</span>
-                ))}
-              </div>
-            )}
+            <p className="mdp-meta-row">{[place.area, place.city].filter(Boolean).join(", ")}</p>
+            {place.badges?.length > 0 && <p className="mdp-genres">{place.badges.join(", ")}</p>}
           </div>
         </div>
       </div>
 
       {/* ── BODY ── */}
-      <div className="mdp-body" style={{ paddingBottom: 48 }}>
+      <div className="mdp-body">
+        {place.vibe && <p className="mdp-tagline">{place.vibe}</p>}
 
         {/* Actions */}
-        <div className="pl-actions" style={{ marginTop: 4 }}>
-          <button className={`pl-action-btn${isSaved ? " on" : ""}`} onClick={toggleSave}>
-            {isSaved
-              ? <><CheckCircle size={14} fill="currentColor" style={{ flexShrink: 0 }} /> Want to go</>
-              : "♡ Want to go"}
-          </button>
-          <button className={`pl-action-btn pl-action-been${isVisited ? " on" : ""}`} onClick={toggleVisit}>
-            {isVisited
-              ? <><CheckCircle size={14} fill="currentColor" style={{ flexShrink: 0 }} /> Been there</>
-              : "✓ Been there"}
-          </button>
+        <div className="mdp-actions">
+          <AddToDay item={placePlan(place)} />
+          <div className="mdp-status-row">
+            <button className="mdp-status-btn" aria-pressed={isSaved} onClick={toggleSave}><Bookmark size={16} strokeWidth={1.5} aria-hidden /> Want to go</button>
+            <button className="mdp-status-btn" aria-pressed={isVisited} onClick={toggleVisit}><Check size={16} strokeWidth={1.5} aria-hidden /> Been</button>
+          </div>
+        </div>
+
+        <div className="ho-row">
           <a
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name + " " + (place.area || ""))}`}
-            target="_blank" rel="noopener noreferrer"
-            className="pl-action-btn pl-maps-btn"
+            target="_blank" rel="noopener noreferrer" className="btn"
           >
-            <ExternalLink size={13} /> Maps
+            Maps
           </a>
           <AddToCalendar
-            label="Plan this visit"
             defaultWhen={nextSaturday(10, 0)}
             makeEvent={when => ({
               title: `Visit ${place.name}`,
@@ -168,7 +148,7 @@ export default function PlaceDetailPage() {
             kind="place"
             refId={place.id}
             title={place.name}
-            subtitle={[place.area, place.city || "New York"].filter(Boolean).join(" · ")}
+            subtitle={[place.area, place.city || "New York"].filter(Boolean).join(", ")}
           />
         </div>
 
@@ -176,7 +156,7 @@ export default function PlaceDetailPage() {
         <NearbyDining place={place} userId={user?.id} enabled={isSaved || isVisited} />
 
         {/* Facts */}
-        <div className="pl-facts">
+        <dl className="facts">
           {([
             ["Best time",        place.best],
             ["Duration",         place.dur ? `${place.dur} minutes` : ""],
@@ -194,49 +174,46 @@ export default function PlaceDetailPage() {
             ["Coffee nearby",    place.cafe],
             ["Dinner after",     place.dinner],
           ] as [string, string][]).filter(([, v]) => v).map(([k, v]) => (
-            <div key={k} className="pl-fact">
-              <div className="pl-fact-key">{k}</div>
-              <div className="pl-fact-val">{v}</div>
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
             </div>
           ))}
-        </div>
+        </dl>
 
         {/* Worth / Skip */}
         {(place.worth || place.skip) && (
-          <div className="pl-verdict">
-            {place.worth && <div className="pl-worth"><span>Worth it if</span> {place.worth}</div>}
-            {place.skip  && <div className="pl-skip-if"><span>Skip if</span> {place.skip}</div>}
-          </div>
+          <section className="mdp-section">
+            <h2 className="mdp-section-label">Is it worth it?</h2>
+            {place.worth && <p className="ddp-lead"><span>Go if</span> {place.worth}</p>}
+            {place.skip && <p className="ddp-lead"><span>Skip it if</span> {place.skip}</p>}
+          </section>
         )}
 
-        {/* Insider tip */}
         {place.insider && (
-          <div className="pl-insider"><span>Insider tip</span> {place.insider}</div>
+          <section className="mdp-section">
+            <h2 className="mdp-section-label">Insider tip</h2>
+            <p className="mdp-overview">{place.insider}</p>
+          </section>
         )}
 
         {/* Google reviews */}
         {detail && detail.reviews && detail.reviews.length > 0 && (
-          <div className="ddp-reviews-section" style={{ marginTop: 24 }}>
-            <div className="ddp-reviews-head">GOOGLE REVIEWS</div>
-            {detail.reviews.slice(0, 5).map((rev, i) => {
-              const full = Math.round(rev.rating || 0);
-              return (
+          <div className="ddp-reviews-section">
+            <h2 className="mdp-section-label">Google reviews</h2>
+            {detail.reviews.slice(0, 5).map((rev, i) => (
                 <div key={i} className="ddp-review-card">
                   <div className="ddp-review-top">
                     <span className="ddp-review-author">{rev.author}</span>
-                    <span style={{ fontSize: 12, letterSpacing: 1 }}>
-                      <span style={{ color: "#ffd36b" }}>{"\u2605".repeat(full)}</span>
-                      <span style={{ color: "rgba(255,255,255,0.18)" }}>{"\u2605".repeat(5 - full)}</span>
-                    </span>
+                    <span className="rev-stars"><Star size={14} strokeWidth={1.5} aria-hidden /> {rev.rating} of 5</span>
                   </div>
-                  <p className="ddp-review-text">{rev.text}</p>
+                  <p className="ddp-review-text expanded">{rev.text}</p>
                   {rev.relativeTime && <p className="ddp-review-time">{rev.relativeTime}</p>}
                 </div>
-              );
-            })}
+              ))}
             {detail.maps_url && (
-              <a href={detail.maps_url} target="_blank" rel="noopener noreferrer" className="ddp-more-google">
-                More google reviews <ExternalLink size={12} />
+              <a href={detail.maps_url} target="_blank" rel="noopener noreferrer" className="btn">
+                More on Google
               </a>
             )}
           </div>
@@ -244,7 +221,9 @@ export default function PlaceDetailPage() {
 
         {/* Score bars */}
         {place.scores && (
-          <div className="pl-scores">
+          <section className="mdp-section">
+            <h2 className="mdp-section-label">How it scores</h2>
+            <div className="scores">
             {([
               ["Must-visit",    place.scores.mustVisit],
               ["Beauty",        place.scores.b],
@@ -263,13 +242,14 @@ export default function PlaceDetailPage() {
               ["Memory",        place.scores.memory],
               ["Luxury",        place.scores.l],
             ] as [string, number | undefined][]).filter((x): x is [string, number] => typeof x[1] === "number").map(([k, v]) => (
-              <div key={k} className="pl-score-row">
-                <div className="pl-score-key">{k}</div>
-                <div className="pl-score-bar"><div className="pl-score-fill" style={{ width: `${v * 20}%` }} /></div>
-                <div className="pl-score-num">{v}</div>
+              <div key={k} className="score">
+                <span>{k}</span>
+                <i aria-hidden><b style={{ width: `${v * 20}%` }} /></i>
+                <span>{v} of 5</span>
               </div>
             ))}
-          </div>
+            </div>
+          </section>
         )}
       </div>
     </div>

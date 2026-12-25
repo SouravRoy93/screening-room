@@ -11,17 +11,14 @@ export function EveningInvite() {
   return (
     <section className="ev-invite" aria-label="Plan an evening around an occasion">
       <div className="ev-invite-head">
-        <div className="ev-invite-eyebrow">Perfect Evening</div>
-        <h3 className="ev-invite-title">Planning something?</h3>
-        <p className="ev-invite-sub">
-          Tell me the occasion and I'll plan the whole night.
-        </p>
+        <h2 className="h2">Plan an evening</h2>
+        <p className="quiet">Pick the occasion for a full night: a stop, a table and a film.</p>
       </div>
       <div className="ev-invite-chips">
         {OCCASIONS.map((o) => (
           <button
             key={o.id}
-            className="ev-invite-chip"
+            className="btn"
             onClick={() => nav(`/evening?for=${o.id}`)}
           >
             {o.label}

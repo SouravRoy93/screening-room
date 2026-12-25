@@ -9,7 +9,7 @@ a "Choose for me" button, and booking/calendar handoffs.
 
 - **Frontend** — React + Vite + Wouter + TanStack Query (`artifacts/screening-room/`), deployed as a Render **static site**.
 - **API** — Express 5 (`artifacts/api-server/`), a Render **web service**; proxies TMDB + Google Places so keys stay server-side.
-- **Auth + data** — Supabase (`@supabase/supabase-js`), table `tracked_items` (owner-only RLS).
+- **Auth + data** — Supabase (`@supabase/supabase-js`), tables `tracked_items` and `day_items` (owner-only RLS; `scripts/sql/bootstrap.sql` creates everything).
 - **Catalogs** — static JSON in `artifacts/screening-room/public/`, grown daily via GitHub Actions scheduled workflows + Claude editorial scripts (`scripts/grow/`).
 - **Monorepo** — pnpm workspaces, TypeScript. CI runs typecheck and deterministic engine self-tests.
 
